@@ -1369,24 +1369,33 @@ class ImpactShockwave extends StatefulWidget {
 
 class _ImpactShockwaveState extends State<ImpactShockwave>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _t = AnimationController(
-    vsync: this,
-    duration: widget.duration,
-  )..forward();
+  AnimationController? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!Motion.instance.reduced) {
+      _t = AnimationController(
+        vsync: this,
+        duration: widget.duration,
+      )..forward();
+    }
+  }
 
   @override
   void dispose() {
-    _t.dispose();
+    _t?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (Motion.instance.reduced) return const SizedBox.shrink();
+    final t = _t;
+    if (Motion.instance.reduced || t == null) return const SizedBox.shrink();
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _ImpactShockwavePainter(_t, widget.color, widget.facing),
+          painter: _ImpactShockwavePainter(t, widget.color, widget.facing),
           size: Size.infinite,
         ),
       ),

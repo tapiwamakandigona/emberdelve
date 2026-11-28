@@ -649,10 +649,20 @@ extension _CombatStageBand on _CombatScreenState {
                   child: IgnorePointer(
                     child: RepaintBoundary(
                       child: ListenableBuilder(
-                        listenable: Listenable.merge([_diceBand, widget.c]),
+                        listenable: Listenable.merge([
+                          _diceBand,
+                          widget.c,
+                          _fxTick,
+                        ]),
                         builder: (context, _) {
                           final live = _hud(context);
-                          if (live == null || _rerollMode) {
+                          if (live == null ||
+                              _rerollMode ||
+                              _notes.isNotEmpty ||
+                              _help != null ||
+                              _victoryBeat ||
+                              _bossKillFlash ||
+                              _pops.isNotEmpty) {
                             return const SizedBox.shrink();
                           }
                           final rolled = live.rolled;

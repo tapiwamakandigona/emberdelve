@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:emberdelve/game/controller.dart';
+import 'package:emberdelve/game/tips.dart';
 import 'package:emberdelve/l10n/strings.dart';
 import 'package:emberdelve/meta/cloud_merge.dart';
 import 'package:emberdelve/meta/meta.dart';
@@ -145,7 +146,8 @@ void main() {
     c.meta
       ..runsPlayed = 0
       ..tourSeenVersion = 99
-      ..tutorialSeen = true;
+      ..tutorialSeen = true
+      ..tipsSeen.addAll(ContextTips.all);
     c.startRun(character: 'kindler', seed: 5, boons: false);
     var guard = 0;
     while (c.phase != 'player_turn' && guard++ < 50) {
