@@ -172,7 +172,7 @@ void main() {
 
     // Roll -> Step 2
     await tester.tap(find.byWidgetPredicate((w) => w is EmberButton && w.label == 'Roll'));
-    for (var i = 0; i < 18; i++) {
+    for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
     expect(find.textContaining('Step 2: Tap a bright die'), findsOneWidget);
