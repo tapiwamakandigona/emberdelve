@@ -659,7 +659,7 @@ extension _CombatStageBand on _CombatScreenState {
                           if (live == null ||
                               _rerollMode ||
                               MediaQuery.sizeOf(context).height < 600 ||
-                              _notes.isNotEmpty ||
+                              _notes.any((n) => n.lane == _NoteLane.stage) ||
                               _help != null ||
                               _victoryBeat ||
                               _bossKillFlash ||
