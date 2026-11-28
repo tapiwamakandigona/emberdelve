@@ -658,6 +658,7 @@ extension _CombatStageBand on _CombatScreenState {
                           final live = _hud(context);
                           if (live == null ||
                               _rerollMode ||
+                              MediaQuery.sizeOf(context).height < 600 ||
                               _notes.isNotEmpty ||
                               _help != null ||
                               _victoryBeat ||
