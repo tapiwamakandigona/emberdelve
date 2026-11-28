@@ -2072,11 +2072,46 @@ class _GuardFlashPainter extends CustomPainter {
       false,
       _p,
     );
-    // Rune dot at the boss of the shield.
+    // Outer expanding ward shock-arc.
+    _p
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.07 * fade
+      ..color = const Color(0xFFBAE6FD).withValues(alpha: 0.62 * fade);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r * (1.12 + f * 0.28)),
+      start - 0.12,
+      math.pi - 0.26,
+      false,
+      _p,
+    );
+    // Radiating metallic deflection sparks along the ward edge.
+    _p
+      ..strokeWidth = 1.6 * fade
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.82 * fade);
+    for (var i = 0; i < 5; i++) {
+      final a = start + (i / 4) * (math.pi - 0.5);
+      final p0 = Offset(c.dx + math.cos(a) * (r * 0.98), c.dy + math.sin(a) * (r * 0.98));
+      final p1 = Offset(
+        c.dx + math.cos(a) * (r * (1.16 + f * 0.34)),
+        c.dy + math.sin(a) * (r * (1.16 + f * 0.34)),
+      );
+      canvas.drawLine(p0, p1, _p);
+    }
+    // Diamond runic core at the boss of the shield.
+    final bossR = r * 0.14;
+    final diamond = Path()
+      ..moveTo(c.dx, c.dy - bossR)
+      ..lineTo(c.dx + bossR, c.dy)
+      ..lineTo(c.dx, c.dy + bossR)
+      ..lineTo(c.dx - bossR, c.dy)
+      ..close();
     _p
       ..style = PaintingStyle.fill
       ..color = EmberColors.block.withValues(alpha: fade);
-    canvas.drawCircle(c, r * 0.1, _p);
+    canvas.drawPath(diamond, _p);
+    _p.color = Colors.white.withValues(alpha: 0.85 * fade);
+    canvas.drawCircle(c, bossR * 0.42, _p);
   }
 
   @override

@@ -154,8 +154,9 @@ class _EmberButtonState extends State<EmberButton> {
         // entire UI in a repaint storm. The boundary keeps it to this button.
         child: RepaintBoundary(
           child: AnimatedScale(
-            scale: _down ? 0.96 : 1.0,
-            duration: const Duration(milliseconds: 80),
+            scale: _down ? 0.95 : 1.0,
+            duration: Duration(milliseconds: _down ? 65 : 140),
+            curve: _down ? Curves.easeOut : Curves.easeOutBack,
             child: CustomPaint(
               painter: _ButtonPainter(
                 tier: tier,
@@ -335,6 +336,35 @@ class _ButtonPainter extends CustomPainter {
           ..color = EmberColors.ember.withValues(alpha: 0.25),
       );
     }
+    // Forged diagonal specular sheen on primary/danger slabs.
+    if (tier == _ButtonTier.primary || tier == _ButtonTier.danger) {
+      canvas.save();
+      canvas.clipPath(slab);
+      final sheen = Path()
+        ..moveTo(size.width * 0.08, 0)
+        ..lineTo(size.width * 0.28, 0)
+        ..lineTo(size.width * 0.14, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        sheen,
+        Paint()..color = Colors.white.withValues(alpha: down ? 0.05 : 0.13),
+      );
+      canvas.restore();
+    }
+    // Forged corner rivets at the chamfer anchors.
+    final rivetColor = tier == _ButtonTier.primary || tier == _ButtonTier.danger
+        ? const Color(0xFFFFE0A3).withValues(alpha: 0.45)
+        : EmberColors.textDim.withValues(alpha: 0.28);
+    final rivet = Paint()..color = rivetColor;
+    for (final pt in [
+      const Offset(10.5, 6.0),
+      Offset(size.width - 10.5, 6.0),
+      Offset(10.5, size.height - 6.0),
+      Offset(size.width - 10.5, size.height - 6.0),
+    ]) {
+      canvas.drawCircle(pt, 1.25, rivet);
+    }
     canvas.drawPath(
       slab,
       Paint()
@@ -457,22 +487,36 @@ class _StatBarState extends State<StatBar> {
               ),
               const Spacer(),
               if (widget.block > 0)
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.shield,
-                      size: 14,
-                      color: EmberColors.block,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.s,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: EmberColors.block.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: EmberColors.block.withValues(alpha: 0.65),
                     ),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${widget.block}',
-                      style: EmberText.value.copyWith(
-                        fontSize: 16,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.shield,
+                        size: 13,
                         color: EmberColors.block,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 3),
+                      Text(
+                        '${widget.block}',
+                        style: EmberText.value.copyWith(
+                          fontSize: 15,
+                          color: EmberColors.block,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -549,22 +593,38 @@ class _SegBarPainter extends CustomPainter {
         Paint()..color = const Color(0xFFEDE6DA).withValues(alpha: 0.45),
       );
     }
-    // Fill, lit from below.
+    // Fill, lit from below with a crisp specular ridge and hot leading edge.
     if (fill > 0) {
+      final fw = size.width * fill;
       canvas.drawRect(
-        Rect.fromLTWH(0, 1, size.width * fill, size.height - 2),
+        Rect.fromLTWH(0, 1, fw, size.height - 2),
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(color, Colors.black, 0.35)!,
+              Color.lerp(color, Colors.black, 0.32)!,
               color,
-              Color.lerp(color, const Color(0xFFFFE0A3), 0.45)!,
+              Color.lerp(color, const Color(0xFFFFE0A3), 0.50)!,
             ],
             stops: const [0.0, 0.55, 1.0],
           ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
       );
+      // Top glossy specular highlight.
+      canvas.drawRect(
+        Rect.fromLTWH(1, 1.5, math.max(0.0, fw - 2), 2.0),
+        Paint()..color = Colors.white.withValues(alpha: 0.22),
+      );
+      // Hot glowing leading edge when partially filled.
+      if (fill < 0.995 && fw > 3) {
+        canvas.drawLine(
+          Offset(fw - 0.8, 1.5),
+          Offset(fw - 0.8, size.height - 1.5),
+          Paint()
+            ..strokeWidth = 2.0
+            ..color = const Color(0xFFFFF3D6).withValues(alpha: 0.78),
+        );
+      }
     }
     // Segment notches every 10 points.
     if (max > 10) {
@@ -1164,19 +1224,66 @@ class _FacePainter extends CustomPainter {
         ..close();
       canvas.drawPath(rightPlane, Paint()..color = const Color(0x3860462E));
     }
+    // Upper-left sculpted bevel catch-light + diagonal forged gloss sheen.
+    final sheenPath = Path()
+      ..moveTo(size.width * 0.14, size.height * 0.10)
+      ..lineTo(size.width * 0.46, size.height * 0.10)
+      ..lineTo(size.width * 0.18, size.height * 0.48)
+      ..lineTo(size.width * 0.10, size.height * 0.36)
+      ..close();
+    canvas.drawPath(
+      sheenPath,
+      Paint()
+        ..color = Colors.white.withValues(
+          alpha: maxed
+              ? 0.28
+              : selected
+              ? 0.22
+              : 0.14,
+        ),
+    );
+    // Facet crease lines for polyhedral d8/d10/d12 to sell 3D carved geometry.
+    if (sides >= 8) {
+      final crease = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.85
+        ..color = Colors.white.withValues(alpha: 0.18);
+      canvas.drawLine(
+        Offset(size.width * 0.50, size.height * 0.06),
+        Offset(size.width * 0.22, size.height * 0.32),
+        crease,
+      );
+      canvas.drawLine(
+        Offset(size.width * 0.50, size.height * 0.06),
+        Offset(size.width * 0.78, size.height * 0.32),
+        crease,
+      );
+    }
     if (sides == 4 || sides == 6) {
       canvas.drawLine(
         Offset(size.width * 0.18, size.height * 0.82),
         Offset(size.width * 0.78, size.height * 0.88),
         Paint()
-          ..strokeWidth = maxed ? 2.0 : 1.35
+          ..strokeWidth = maxed ? 2.2 : 1.45
           ..color =
               (maxed
                       ? EmberColors.gold
                       : selected
                       ? EmberColors.ember
                       : const Color(0xFFFFD98A))
-                  .withValues(alpha: maxed || selected ? 0.78 : 0.42),
+                  .withValues(alpha: maxed || selected ? 0.85 : 0.48),
+      );
+    }
+    // Warm molten inner rim on maxed or selected dice.
+    if (maxed || selected) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..color = (maxed ? EmberColors.gold : EmberColors.ember).withValues(
+            alpha: 0.42,
+          ),
       );
     }
     canvas.restore();
@@ -1364,14 +1471,37 @@ class _FacePainter extends CustomPainter {
 
   void _paintRing(Canvas canvas, Size size) {
     if (ringColor == null) return;
+    final center = size.center(Offset.zero);
+    final r = size.shortestSide * 0.52;
+    // Soft outer halo ring + crisp inner ring.
     canvas.drawCircle(
-      size.center(Offset.zero),
-      size.shortestSide * 0.52,
+      center,
+      r + 1.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..color = ringColor!.withValues(alpha: 0.28),
+    );
+    canvas.drawCircle(
+      center,
+      r,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4
-        ..color = ringColor!.withValues(alpha: 0.9),
+        ..color = ringColor!.withValues(alpha: 0.92),
     );
+    // 4-point forged sparkle glint on maxed or selected dice.
+    if (maxed || selected) {
+      final gx = size.width * 0.84;
+      final gy = size.height * 0.16;
+      final sp = Paint()
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round
+        ..color = (maxed ? const Color(0xFFFFF4C2) : EmberColors.gold)
+            .withValues(alpha: 0.92);
+      canvas.drawLine(Offset(gx - 4.2, gy), Offset(gx + 4.2, gy), sp);
+      canvas.drawLine(Offset(gx, gy - 4.2), Offset(gx, gy + 4.2), sp);
+    }
   }
 
   @override

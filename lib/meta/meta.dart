@@ -123,6 +123,17 @@ class MetaState {
   bool lastDailyWon;
   int lastDailyFloor; // 1-based layer reached (boss layer when won)
   int lastDailyFloors; // total layers on that day's map
+  // v0.187.0 Daily Delve personal best & consecutive-day cadence (honest,
+  // non-punitive — no expiry/lockout pressure, monotonic MAX on cloud merge).
+  int dailyBestFloor;
+  int dailyBestEmbers;
+  int dailyWins;
+  int dailyRunChain;
+  int bestDailyRunChain;
+  // v0.188.0 Hearth Bounties (Quests) & Bonus Crucible Levels (monotonic merge).
+  final Map<String, int> bountyStats;
+  final Set<String> claimedBounties;
+  final Set<String> clearedCrucibles;
   // P3 Weekly Delve record — same one-record, no-streaks, no-expiry charter
   // as the daily above (spec §Ethics). Remembers only the most recent week
   // finished so the title shows an honest recap and the summary a copyable
@@ -259,6 +270,14 @@ class MetaState {
     this.lastDailyWon = false,
     this.lastDailyFloor = 0,
     this.lastDailyFloors = 0,
+    this.dailyBestFloor = 0,
+    this.dailyBestEmbers = 0,
+    this.dailyWins = 0,
+    this.dailyRunChain = 0,
+    this.bestDailyRunChain = 0,
+    Map<String, int>? bountyStats,
+    Set<String>? claimedBounties,
+    Set<String>? clearedCrucibles,
     this.lastWeeklyKey,
     this.lastWeeklyWon = false,
     this.lastWeeklyFloor = 0,
@@ -299,6 +318,9 @@ class MetaState {
        weeklyRulesWon = weeklyRulesWon ?? {},
        runesTempered = runesTempered ?? {},
        unlockedCharacters = unlocked ?? {defaultCharacter},
+       bountyStats = bountyStats ?? <String, int>{},
+       claimedBounties = claimedBounties ?? <String>{},
+       clearedCrucibles = clearedCrucibles ?? <String>{},
        charRuns = charRuns ?? {},
        charWins = charWins ?? {},
        charHardWins = charHardWins ?? {},
@@ -359,6 +381,16 @@ class MetaState {
     if (lastDailyDate != null) 'lastDailyWon': lastDailyWon,
     if (lastDailyDate != null) 'lastDailyFloor': lastDailyFloor,
     if (lastDailyDate != null) 'lastDailyFloors': lastDailyFloors,
+    if (dailyBestFloor > 0) 'dailyBestFloor': dailyBestFloor,
+    if (dailyBestEmbers > 0) 'dailyBestEmbers': dailyBestEmbers,
+    if (dailyWins > 0) 'dailyWins': dailyWins,
+    if (dailyRunChain > 0) 'dailyRunChain': dailyRunChain,
+    if (bestDailyRunChain > 0) 'bestDailyRunChain': bestDailyRunChain,
+    if (bountyStats.isNotEmpty) 'bountyStats': bountyStats,
+    if (claimedBounties.isNotEmpty)
+      'claimedBounties': claimedBounties.toList()..sort(),
+    if (clearedCrucibles.isNotEmpty)
+      'clearedCrucibles': clearedCrucibles.toList()..sort(),
     if (lastWeeklyKey != null) 'lastWeeklyKey': lastWeeklyKey,
     if (lastWeeklyKey != null) 'lastWeeklyWon': lastWeeklyWon,
     if (lastWeeklyKey != null) 'lastWeeklyFloor': lastWeeklyFloor,
@@ -577,6 +609,20 @@ class MetaState {
     lastDailyWon: j['lastDailyWon'] as bool? ?? false,
     lastDailyFloor: j['lastDailyFloor'] as int? ?? 0,
     lastDailyFloors: j['lastDailyFloors'] as int? ?? 0,
+    dailyBestFloor: j['dailyBestFloor'] as int? ?? 0,
+    dailyBestEmbers: j['dailyBestEmbers'] as int? ?? 0,
+    dailyWins: j['dailyWins'] as int? ?? 0,
+    dailyRunChain: j['dailyRunChain'] as int? ?? 0,
+    bestDailyRunChain: j['bestDailyRunChain'] as int? ?? 0,
+    bountyStats: ((j['bountyStats'] as Map?) ?? const {}).map(
+      (k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0),
+    ),
+    claimedBounties: ((j['claimedBounties'] as List?) ?? const [])
+        .map((e) => '$e')
+        .toSet(),
+    clearedCrucibles: ((j['clearedCrucibles'] as List?) ?? const [])
+        .map((e) => '$e')
+        .toSet(),
     lastWeeklyKey: j['lastWeeklyKey'] as String?,
     lastWeeklyWon: j['lastWeeklyWon'] as bool? ?? false,
     lastWeeklyFloor: j['lastWeeklyFloor'] as int? ?? 0,

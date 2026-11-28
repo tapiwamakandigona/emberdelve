@@ -207,23 +207,52 @@ class _EmberBurstPainter extends CustomPainter {
     if (f >= 1.0) return;
     final cx = size.width / 2;
     final cy = size.height * 0.55;
+    final center = Offset(cx, cy);
+    // Hot core flash in the first 30% of the death dissolve.
+    if (f < 0.32) {
+      final kf = 1.0 - (f / 0.32);
+      _p
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFFFFF4D2).withValues(alpha: 0.65 * kf * kf);
+      canvas.drawCircle(center, size.shortestSide * (0.14 + f * 0.45), _p);
+    }
+    // Expanding molten shockwave ring.
+    final ringFade = (1.0 - f).clamp(0.0, 1.0);
+    _p
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (3.4 * ringFade).clamp(0.6, 3.4)
+      ..color = EmberColors.gold.withValues(alpha: 0.55 * ringFade * ringFade);
+    canvas.drawCircle(center, size.shortestSide * (0.10 + f * 0.52), _p);
+    // Velocity-stretched sparks fly out, curl upward, and cool.
+    _p.style = PaintingStyle.fill;
     for (var i = 0; i < count; i++) {
       final ang = _h(i, 1) * math.pi * 2;
-      final dist = (14 + _h(i, 2) * size.shortestSide * 0.55) * f;
-      // Sparks fly out, drift up, and cool.
+      final maxDist = 16 + _h(i, 2) * size.shortestSide * 0.60;
+      final dist = maxDist * f;
+      final prevDist = maxDist * math.max(0.0, f - 0.08);
       final x = cx + math.cos(ang) * dist;
-      final y = cy + math.sin(ang) * dist * 0.7 - f * f * 26;
-      final a = ((1.0 - f) * (0.5 + _h(i, 3) * 0.5)).clamp(0.0, 1.0);
-      _p.color = Color.lerp(
-        EmberColors.gold,
-        const Color(0xFF7A2E10),
-        (f * 1.3).clamp(0.0, 1.0),
+      final y = cy + math.sin(ang) * dist * 0.72 - f * f * 30;
+      final px = cx + math.cos(ang) * prevDist;
+      final py = cy + math.sin(ang) * prevDist * 0.72 - math.max(0.0, f - 0.08) * math.max(0.0, f - 0.08) * 30;
+      final a = ((1.0 - f) * (0.55 + _h(i, 3) * 0.45)).clamp(0.0, 1.0);
+      final col = Color.lerp(
+        const Color(0xFFFFF0B8),
+        const Color(0xFF8C2F12),
+        (f * 1.25).clamp(0.0, 1.0),
       )!.withValues(alpha: a);
-      canvas.drawCircle(
-        Offset(x, y),
-        (1.0 - f * 0.6) * (1.5 + _h(i, 4) * 2.5),
-        _p,
-      );
+      final rad = (1.0 - f * 0.55) * (1.4 + _h(i, 4) * 2.4);
+      if (i.isEven && f < 0.75) {
+        _p
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = rad * 0.9
+          ..strokeCap = StrokeCap.round
+          ..color = col;
+        canvas.drawLine(Offset(px, py), Offset(x, y), _p);
+        _p.style = PaintingStyle.fill;
+      } else {
+        _p.color = col;
+        canvas.drawCircle(Offset(x, y), rad, _p);
+      }
     }
   }
 
@@ -278,9 +307,12 @@ class ShakeBoxState extends State<ShakeBox>
       child: RepaintBoundary(child: widget.child),
       builder: (context, child) {
         final f = _t.isAnimating ? (1.0 - _t.value) : 0.0;
-        final amp = _mag * 10 * f;
-        final dx = math.sin(_t.value * 34) * amp;
-        final dy = math.cos(_t.value * 29) * amp * 0.6;
+        // Trauma-squared decay with crisp directional hit-kick (pure
+        // translation so stage callouts stay razor-sharp and never drift).
+        final trauma = f * f;
+        final amp = _mag * 12.0 * trauma;
+        final dx = math.sin(_t.value * 40) * amp;
+        final dy = math.cos(_t.value * 31) * amp * 0.65;
         return Transform.translate(offset: Offset(dx, dy), child: child);
       },
     );
@@ -1313,4 +1345,114 @@ class _HelpPillState extends State<HelpPill>
       ),
     ),
   );
+}
+
+
+// ---------------------------------------------------------------------------
+// ImpactShockwave — crisp deterministic shockwave ring + directional spark
+// burst painted at weapon/block contact. Zero per-frame allocations.
+// ---------------------------------------------------------------------------
+class ImpactShockwave extends StatefulWidget {
+  final Color color;
+  final int facing;
+  final Duration duration;
+  const ImpactShockwave({
+    super.key,
+    required this.color,
+    this.facing = 1,
+    this.duration = const Duration(milliseconds: 260),
+  });
+
+  @override
+  State<ImpactShockwave> createState() => _ImpactShockwaveState();
+}
+
+class _ImpactShockwaveState extends State<ImpactShockwave>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _t = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  )..forward();
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (Motion.instance.reduced) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _ImpactShockwavePainter(_t, widget.color, widget.facing),
+          size: Size.infinite,
+        ),
+      ),
+    );
+  }
+}
+
+class _ImpactShockwavePainter extends CustomPainter {
+  final Animation<double> t;
+  final Color color;
+  final int facing;
+  final Paint _p = Paint();
+  _ImpactShockwavePainter(this.t, this.color, this.facing) : super(repaint: t);
+
+  double _h(int i, int salt) {
+    final v = math.sin(i * 193.7 + salt * 419.3) * 43758.5453;
+    return v - v.floorToDouble();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final raw = t.value;
+    if (raw >= 1.0) return;
+    final f = Curves.easeOutCubic.transform(raw);
+    final fade = (1.0 - raw).clamp(0.0, 1.0);
+    final c = Offset(size.width * 0.50, size.height * 0.50);
+    final maxR = size.shortestSide * 0.46;
+
+    // Hot outer ring.
+    _p
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (3.0 * fade).clamp(0.6, 3.0)
+      ..color = color.withValues(alpha: 0.72 * fade);
+    canvas.drawCircle(c, maxR * (0.18 + 0.82 * f), _p);
+
+    // Inner bright core flash ring.
+    if (raw < 0.55) {
+      final kf = 1.0 - (raw / 0.55);
+      _p
+        ..strokeWidth = (2.0 * kf).clamp(0.5, 2.0)
+        ..color = Colors.white.withValues(alpha: 0.78 * kf);
+      canvas.drawCircle(c, maxR * (0.10 + 0.52 * f), _p);
+    }
+
+    // Directional forged sparks spraying away from the blow.
+    _p
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 8; i++) {
+      final spread = (_h(i, 1) - 0.5) * 1.9;
+      final baseAng = facing >= 0 ? 0.0 : math.pi;
+      final ang = baseAng + spread;
+      final r0 = maxR * (0.16 + 0.48 * f + _h(i, 2) * 0.14);
+      final r1 = r0 + (7.0 + _h(i, 3) * 10.0) * fade;
+      _p
+        ..strokeWidth = (1.8 * fade).clamp(0.6, 1.8)
+        ..color = Color.lerp(Colors.white, color, 0.55)!
+            .withValues(alpha: 0.85 * fade);
+      canvas.drawLine(
+        Offset(c.dx + math.cos(ang) * r0, c.dy + math.sin(ang) * r0),
+        Offset(c.dx + math.cos(ang) * r1, c.dy + math.sin(ang) * r1),
+        _p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ImpactShockwavePainter old) => false;
 }

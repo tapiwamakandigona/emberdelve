@@ -23,10 +23,27 @@ class NewsEntryDef {
 /// The version NAME this binary ships as. Single source of truth for the
 /// news panel; MUST equal pubspec.yaml's `version:` name — pinned by
 /// test/news_test.dart so the two can never drift apart.
-const String currentAppVersion = '0.186.0';
+const String currentAppVersion = '0.188.0';
 
 /// Newest first. Backfilled to v0.13.0 — older releases predate the Post.
 const List<NewsEntryDef> newsEntries = [
+  NewsEntryDef(
+    version: '0.188.0',
+    title: 'Shared Fire, Korean Hearth',
+    lines: [
+      'Full Korean (한국어) language support now covers menus, dice, relics, '
+          'enemies, the play guide and settings — pick it in Settings or let '
+          'your device locale bring it in.',
+      'Shared daily runs now remember your personal best floor and embers along '
+          'with consecutive days played, still with zero expiry or lockout '
+          'pressure.',
+      'The Delver\u2019s Card adds a one-tap Copy text summary button with '
+          'your Delve Code, floor, build and embers ready for Reddit or Discord.',
+      'In combat, rolled Pairs, Triples and Straights light up live above '
+          'your dice tray, and enemy attacks show exact net damage after your '
+          'block. Thank you for delving with us.',
+    ],
+  ),
   NewsEntryDef(
     version: '0.186.0',
     title: 'Clear Choices',

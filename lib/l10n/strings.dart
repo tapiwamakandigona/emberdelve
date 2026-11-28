@@ -10,6 +10,7 @@ const languageChoices = <String, String>{
   'fr': 'Français',
   'es': 'Español',
   'pt': 'Português (Brasil)',
+  'ko': '한국어',
 };
 
 const gameLocales = [
@@ -17,6 +18,7 @@ const gameLocales = [
   Locale('fr'),
   Locale('es'),
   Locale('pt', 'BR'),
+  Locale('ko'),
 ];
 
 class GameLanguage {
@@ -30,6 +32,7 @@ class GameLanguage {
     'fr' => const Locale('fr'),
     'es' => const Locale('es'),
     'pt' => const Locale('pt', 'BR'),
+    'ko' => const Locale('ko'),
     _ => null,
   };
 }
@@ -39,7 +42,10 @@ String translated(
   String languageCode, {
   Map<String, Object> args = const {},
 }) {
-  var value = interfaceCatalog[languageCode]?[english] ?? english;
+  var value =
+      interfaceCatalog[languageCode]?[english] ??
+      (languageCode == 'ko' ? koContentCatalog[english] : null) ??
+      english;
   // Replace placeholders in ONE pass. A player's name containing "{name}"
   // stays literally their name; it can never become another substitution.
   if (args.isNotEmpty) {

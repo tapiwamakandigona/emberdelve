@@ -27,7 +27,7 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                 children: [
                   Expanded(
                     child: Text(
-                      enemy['name'] as String,
+                      tr(context, enemy['name'] as String),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: EmberText.h2.copyWith(
@@ -47,7 +47,7 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                   ValueListenableBuilder<int>(
                     valueListenable: _uiTick,
                     builder: (context, _, _) => Semantics(
-                      label: 'How to play',
+                      label: tr(context, 'How to play'),
                       button: true,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,

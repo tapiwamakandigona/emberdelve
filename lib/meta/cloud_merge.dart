@@ -77,6 +77,27 @@ MetaState mergeMetaStates(MetaState local, MetaState cloud) {
     lastDailyWon: fresh.lastDailyWon,
     lastDailyFloor: fresh.lastDailyFloor,
     lastDailyFloors: fresh.lastDailyFloors,
+    dailyBestFloor: local.dailyBestFloor > cloud.dailyBestFloor
+        ? local.dailyBestFloor
+        : cloud.dailyBestFloor,
+    dailyBestEmbers: local.dailyBestEmbers > cloud.dailyBestEmbers
+        ? local.dailyBestEmbers
+        : cloud.dailyBestEmbers,
+    dailyWins: local.dailyWins > cloud.dailyWins
+        ? local.dailyWins
+        : cloud.dailyWins,
+    dailyRunChain: fresh.dailyRunChain,
+    bestDailyRunChain: local.bestDailyRunChain > cloud.bestDailyRunChain
+        ? local.bestDailyRunChain
+        : cloud.bestDailyRunChain,
+    bountyStats: {
+      for (final k in {...local.bountyStats.keys, ...cloud.bountyStats.keys})
+        k: (local.bountyStats[k] ?? 0) > (cloud.bountyStats[k] ?? 0)
+            ? (local.bountyStats[k] ?? 0)
+            : (cloud.bountyStats[k] ?? 0),
+    },
+    claimedBounties: {...local.claimedBounties, ...cloud.claimedBounties},
+    clearedCrucibles: {...local.clearedCrucibles, ...cloud.clearedCrucibles},
     lastWeeklyKey: fresh.lastWeeklyKey,
     lastWeeklyWon: fresh.lastWeeklyWon,
     lastWeeklyFloor: fresh.lastWeeklyFloor,

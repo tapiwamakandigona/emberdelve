@@ -72,6 +72,72 @@ class TitleScreen extends StatelessWidget {
                                       // reachable before the first delve.
                                       // Same glyph as the fight's own "?".
                                       // Up here it costs the fold nothing.
+                                      // v0.188.0: Quests (Hearth Bounties) & Tavern Sub-Games + Crucible Levels
+                                      // in the top bar (zero extra vertical height, keeps 412x915 fold clean).
+                                      Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          IconButton(
+                                            key: const ValueKey('quests-button'),
+                                            icon: const Icon(
+                                              Icons.flag_rounded,
+                                              color: EmberColors.gold,
+                                              size: 25,
+                                            ),
+                                            tooltip: 'Quests',
+                                            onPressed: () {
+                                              AudioService.instance?.playSfx(
+                                                'ui_tap',
+                                              );
+                                              Navigator.of(context).push(
+                                                emberRoute(
+                                                  (_) => BountiesScreen(c),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                          if (claimableBounties(
+                                            m.bountyStats,
+                                            m.claimedBounties,
+                                          ).isNotEmpty)
+                                            Positioned(
+                                              right: 8,
+                                              top: 8,
+                                              child: IgnorePointer(
+                                                child: Container(
+                                                  key: const ValueKey(
+                                                    'quests-ready-dot',
+                                                  ),
+                                                  width: 9,
+                                                  height: 9,
+                                                  decoration: const BoxDecoration(
+                                                    color: EmberColors.ember,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      IconButton(
+                                        key: const ValueKey('tavern-button'),
+                                        icon: const Icon(
+                                          Icons.casino_outlined,
+                                          color: EmberColors.ember,
+                                          size: 25,
+                                        ),
+                                        tooltip: 'Tavern & Crucible',
+                                        onPressed: () {
+                                          AudioService.instance?.playSfx(
+                                            'ui_tap',
+                                          );
+                                          Navigator.of(context).push(
+                                            emberRoute(
+                                              (_) => TavernHubScreen(c),
+                                            ),
+                                          );
+                                        },
+                                      ),
                                       IconButton(
                                         key: const ValueKey('how-to-play'),
                                         icon: const Icon(
@@ -294,6 +360,26 @@ class TitleScreen extends StatelessWidget {
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
+                                  if (m.dailyBestFloor > 0) ...[
+                                    const SizedBox(height: Space.xs),
+                                    Text(
+                                      m.dailyRunChain >= 2
+                                          ? '${tr(context, 'Best daily: floor {floor} · {embers} embers', args: {'floor': m.dailyBestFloor, 'embers': m.dailyBestEmbers})} · ${tr(context, '{days} days in a row', args: {'days': m.dailyRunChain})}'
+                                          : tr(
+                                              context,
+                                              'Best daily: floor {floor} · {embers} embers',
+                                              args: {
+                                                'floor': m.dailyBestFloor,
+                                                'embers': m.dailyBestEmbers,
+                                              },
+                                            ),
+                                      key: const ValueKey('daily-personal-best'),
+                                      style: EmberText.micro.copyWith(
+                                        color: EmberColors.gold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
                                 ]
                                 // Day-2 arrival (retention lane): a player
                                 // whose LAST daily was yesterday's gets one
@@ -812,7 +898,21 @@ class _GatheredHearth extends StatelessWidget {
     // v0.67.0: each hearth delver wears their own dye — the title fire is
     // where per-delver coats become visible at a glance.
     ColorFilter? dyeFor(String id) => Art.dyeFilter(m.dyeFor(id));
-    return FittedBox(
+    final glowColor = warm ?? EmberColors.ember;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.l),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: RadialGradient(
+          center: const Alignment(0, 0.35),
+          radius: 0.85,
+          colors: [
+            glowColor.withValues(alpha: 0.22),
+            glowColor.withValues(alpha: 0.0),
+          ],
+        ),
+      ),
+      child: FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
         key: const ValueKey('gathered-hearth'),
@@ -841,6 +941,7 @@ class _GatheredHearth extends StatelessWidget {
           ],
         ],
       ),
+    ),
     );
   }
 }

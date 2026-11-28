@@ -1,4 +1,4 @@
-// lib/game/daily_share.dart — Daily Delve recap + share text (v0.3.4).
+// lib/game/daily_share.dart — Daily Delve recap + share text (v0.3.4, extended v0.187.0).
 // Pure functions, no Flutter imports, fully testable.
 //
 // Ethics line (spec §Ethics, mirrored from the title-screen comments): the
@@ -56,5 +56,61 @@ String dailyShareText({
     if (grid.isNotEmpty) grid,
     line,
     'One shared delve — same seed for everyone.',
+  ].join('\n');
+}
+
+/// Shareable plain-text run summary for Reddit / Discord / chat (v0.187.0).
+/// Pure function, zero Flutter imports. Carries seed/Delve Code, floor,
+/// build summary, and score (embers + fights won) with no FOMO language.
+String runSummaryShareText({
+  required bool won,
+  required String delverName,
+  required String modeLine,
+  required int floor,
+  required int floors,
+  required int embers,
+  required int fightsWon,
+  required int seed,
+  String delveCode = '',
+  String traceGridText = '',
+  String buildSummary = '',
+  String dailyDate = '',
+  String trial = '',
+  String languageCode = 'en',
+}) {
+  final ko = languageCode == 'ko';
+  final header = dailyDate.isNotEmpty
+      ? (trial.isEmpty
+            ? (ko
+                  ? 'Emberdelve 일일 탐험 $dailyDate · $delverName'
+                  : 'Emberdelve Daily $dailyDate · $delverName')
+            : (ko
+                  ? 'Emberdelve 일일 탐험 $dailyDate · $trial · $delverName'
+                  : 'Emberdelve Daily $dailyDate · $trial · $delverName'))
+      : 'Emberdelve · $delverName ($modeLine)';
+
+  final floorPart = floors > 0
+      ? (ko ? '$floor/$floors층' : 'Floor $floor/$floors')
+      : (floor > 0 ? (ko ? '$floor층' : 'Floor $floor') : '');
+
+  final outcomeLine = won
+      ? (ko
+            ? '🔥 승리${floorPart.isNotEmpty ? ' · $floorPart' : ''} · 불씨 $embers · 전투 $fightsWon승'
+            : '🔥 Claimed the Ember${floorPart.isNotEmpty ? ' · $floorPart' : ''} · $embers embers · $fightsWon fights')
+      : (ko
+            ? '🕯️ 패배${floorPart.isNotEmpty ? ' · $floorPart' : ''} · 불씨 $embers · 전투 $fightsWon승'
+            : '🕯️ Fell in the dark${floorPart.isNotEmpty ? ' · $floorPart' : ''} · $embers embers · $fightsWon fights');
+
+  final seedLine = delveCode.isNotEmpty
+      ? (ko ? '탐험 코드: $delveCode' : 'Delve Code: $delveCode')
+      : (ko ? '시드: #$seed' : 'Seed: #$seed');
+
+  return [
+    header,
+    if (traceGridText.isNotEmpty) traceGridText,
+    outcomeLine,
+    if (buildSummary.isNotEmpty)
+      (ko ? '빌드: $buildSummary' : 'Build: $buildSummary'),
+    seedLine,
   ].join('\n');
 }

@@ -30,6 +30,8 @@ import '../meta/play_games_service.dart';
 import '../meta/review_service.dart';
 import '../meta/unlock_codes.dart';
 import '../meta/rank.dart';
+import '../sim/bounties.dart';
+import '../sim/crucible_levels.dart';
 import '../sim/daily.dart';
 import '../sim/hashing.dart';
 import '../sim/run_layer.dart' show bossForSeed;
@@ -232,6 +234,8 @@ class GameController extends ChangeNotifier {
   /// announcing a trivial "record" would be noise, not recognition.
   /// Transient like [pendingRankUp]; nothing persists for this.
   int? pendingDeepestFloor;
+  bool pendingDailyPersonalBest = false;
+  String? activeCrucibleId;
 
   /// v0.68.0 The Earned Name: epithets this run's banking unlocked, in
   /// epithetsOrder. Announced once on the summary — a fact about a name
@@ -562,6 +566,8 @@ class GameController extends ChangeNotifier {
     pendingRankUp = null;
     pendingRungOpened = null;
     pendingDeepestFloor = null;
+    pendingDailyPersonalBest = false;
+    activeCrucibleId = null;
     pendingEpithets = const [];
     pendingVistas = const [];
     runTalesHeard = 0;
@@ -998,6 +1004,7 @@ class GameController extends ChangeNotifier {
     // never twice for one visit however the run is saved and resumed.
     final wasResting = sim!.phase == 'rest';
     final events = sim!.apply(cmd);
+    _trackBountyEvents(events);
     if (wasResting && sim!.phase != 'rest') {
       meta.hearthTalesHeard++;
       runTalesHeard++;
@@ -1407,6 +1414,31 @@ class GameController extends ChangeNotifier {
     // Daily Delve record (v0.3.4): only a FINISHED daily counts as played —
     // abandoning mid-run records nothing. One record, no history/streaks.
     if (dailyDate != null) {
+      final prevDailyDate = meta.lastDailyDate;
+      final nextChain = dailyCadenceNext(
+        previousDate: prevDailyDate,
+        currentDate: dailyDate!,
+        previousChain: meta.dailyRunChain,
+      );
+      meta.dailyRunChain = nextChain;
+      if (nextChain > meta.bestDailyRunChain) {
+        meta.bestDailyRunChain = nextChain;
+      }
+      if (sim!.phase == 'run_won') {
+        meta.dailyWins += 1;
+      }
+      if (isBetterDailyRecord(
+        floor: floorReached,
+        embers: banked,
+        bestFloor: meta.dailyBestFloor,
+        bestEmbers: meta.dailyBestEmbers,
+      )) {
+        if (meta.dailyBestFloor > 0) {
+          pendingDailyPersonalBest = true;
+        }
+        meta.dailyBestFloor = floorReached;
+        meta.dailyBestEmbers = banked;
+      }
       meta.lastDailyDate = dailyDate;
       meta.lastDailyWon = sim!.phase == 'run_won';
       meta.lastDailyFloor = floorReached;
@@ -1425,6 +1457,20 @@ class GameController extends ChangeNotifier {
     }
     // Weekly Delve record (P3): same charter as the daily — only a FINISHED
     // weekly records anything, and it's one record with no history/streaks.
+    // v0.188.0: update run-level bounty milestones & Bonus Crucible clear reward.
+    final prevFloor = meta.bountyStats['best_floor'] ?? 0;
+    if (floorReached > prevFloor) meta.bountyStats['best_floor'] = floorReached;
+    if (sim!.phase == 'run_won') {
+      meta.bountyStats['runs_won'] = (meta.bountyStats['runs_won'] ?? 0) + 1;
+      final cruc = crucibleById(activeCrucibleId);
+      if (cruc != null) {
+        meta.clearedCrucibles.add(cruc.id);
+        meta.bountyStats['crucible_clears'] =
+            (meta.bountyStats['crucible_clears'] ?? 0) + 1;
+        meta.embers += cruc.bonusEmbers;
+        meta.lifetimeEmbers += cruc.bonusEmbers;
+      }
+    }
     if (weeklyIndex != null) {
       meta.lastWeeklyKey = weeklyKey(weeklyIndex!);
       meta.lastWeeklyWon = sim!.phase == 'run_won';
@@ -1801,4 +1847,84 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     return ok;
   }
+
+  void _trackBountyEvents(List<Map<String, Object?>> events) {
+    for (final ev in events) {
+      final t = ev['type'] as String?;
+      if (t == 'damage' && ev['target'] == 'enemy') {
+        final amt = (ev['amount'] as num?)?.toInt() ?? 0;
+        if (amt > 0) {
+          meta.bountyStats['damage_dealt'] =
+              (meta.bountyStats['damage_dealt'] ?? 0) + amt;
+          final best = meta.bountyStats['biggest_hit'] ?? 0;
+          if (amt > best) meta.bountyStats['biggest_hit'] = amt;
+        }
+      } else if (t == 'block_gained' || (t == 'assign' && ev['action'] == 'block')) {
+        final amt = (ev['amount'] as num?)?.toInt() ??
+            (ev['value'] as num?)?.toInt() ??
+            0;
+        if (amt > 0) {
+          meta.bountyStats['block_gained'] =
+              (meta.bountyStats['block_gained'] ?? 0) + amt;
+        }
+      } else if (t == 'combo') {
+        meta.bountyStats['combos_rolled'] =
+            (meta.bountyStats['combos_rolled'] ?? 0) + 1;
+      } else if (t == 'enemy_defeated') {
+        meta.bountyStats['fights_won'] =
+            (meta.bountyStats['fights_won'] ?? 0) + 1;
+      }
+    }
+  }
+
+  /// Claim a completed Hearth Bounty quest reward and bank its Embers.
+  int claimBounty(String id) {
+    final b = bountyById(id);
+    if (b == null || !isBountyReady(b, meta.bountyStats, meta.claimedBounties)) {
+      return 0;
+    }
+    meta.claimedBounties.add(b.id);
+    meta.embers += b.rewardEmbers;
+    meta.lifetimeEmbers += b.rewardEmbers;
+    MetaStore.save(meta);
+    notifyListeners();
+    return b.rewardEmbers;
+  }
+
+  /// Record a Tavern / Forge sub-game payout and quest progress.
+  void recordMiniGameReward({
+    required String kind,
+    int embers = 0,
+    int perfects = 0,
+    bool won = false,
+  }) {
+    if (kind == 'cinder_roll' && won) {
+      meta.bountyStats['cinder_roll_wins'] =
+          (meta.bountyStats['cinder_roll_wins'] ?? 0) + 1;
+    }
+    if (kind == 'anvil_strike' && perfects > 0) {
+      meta.bountyStats['anvil_perfects'] =
+          (meta.bountyStats['anvil_perfects'] ?? 0) + perfects;
+    }
+    if (embers > 0) {
+      meta.embers += embers;
+      meta.lifetimeEmbers += embers;
+    }
+    MetaStore.save(meta);
+    notifyListeners();
+  }
+
+  /// Launch one of the curated Bonus Crucible Levels.
+  void startCrucibleLevel(CrucibleLevelDef level) {
+    startRun(
+      character: defaultCharacter,
+      boons: true,
+      seed: level.seed,
+      difficulty: level.difficulty,
+      shortRoad: level.shortRoad,
+    );
+    activeCrucibleId = level.id;
+    notifyListeners();
+  }
+
 }

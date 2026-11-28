@@ -1,97 +1,698 @@
 {
-  "Language": ["Langue", "Idioma", "Idioma"],
-  "System": ["Système", "Sistema", "Sistema"],
-  "Menus, the play guide and supporter tribute are translated. Some stories and advanced descriptions remain in English.": ["Les menus, le guide et l’hommage aux soutiens sont traduits. Certains récits et descriptions avancées restent en anglais.", "Los menús, la guía y el homenaje a quienes apoyan el juego están traducidos. Algunas historias y descripciones avanzadas siguen en inglés.", "Os menus, o guia e a homenagem aos apoiadores estão traduzidos. Algumas histórias e descrições avançadas continuam em inglês."],
-  "Settings": ["Paramètres", "Ajustes", "Configurações"],
-  "How to play": ["Comment jouer", "Cómo jugar", "Como jogar"],
-  "The Ledger": ["Le registre", "El registro", "O registro"],
-  "A dice-builder delve into the dark": ["Une descente dans les ténèbres, les dés en main", "Desciende a la oscuridad y forja tus dados", "Desça à escuridão e forje seus dados"],
-  "Delve": ["Descendre", "Descender", "Explorar"],
-  "Daily Delve — {date}": ["Descente du jour — {date}", "Descenso diario — {date}", "Exploração diária — {date}"],
-  "Weekly — {rule}": ["Semaine — {rule}", "Semanal — {rule}", "Semanal — {rule}"],
-  "Choose a delver": ["Choisir un personnage", "Elegir personaje", "Escolher personagem"],
-  "Delve a seed": ["Jouer une graine", "Jugar una semilla", "Jogar uma semente"],
-  "A seed decides the whole delve — map, offers, rolls. Paste a Delve Code or a number from a run summary, or type any word.": ["La graine détermine toute la descente : carte, offres et lancers. Collez un code de descente ou un nombre tiré d’un bilan, ou saisissez un mot.", "La semilla determina todo el descenso: mapa, ofertas y tiradas. Pega un código de descenso o un número del resumen de una partida, o escribe una palabra.", "A semente define toda a exploração: mapa, ofertas e rolagens. Cole um código de exploração ou um número do resumo de uma partida, ou digite uma palavra."],
-  "code, seed, or word": ["code, graine ou mot", "código, semilla o palabra", "código, semente ou palavra"],
-  "EMBERS": ["BRAISES", "BRASAS", "BRASAS"],
-  "WINS": ["VICTOIRES", "VICTORIAS", "VITÓRIAS"],
-  "SHORT DELVE": ["DESCENTE COURTE", "DESCENSO CORTO", "EXPLORAÇÃO CURTA"],
-  "six floors — a shorter sit": ["six étages — une partie plus courte", "seis pisos — una partida más corta", "seis andares — uma partida mais curta"],
-  "EASY": ["FACILE", "FÁCIL", "FÁCIL"],
-  "NORMAL": ["NORMAL", "NORMAL", "NORMAL"],
-  "HARD": ["DIFFICILE", "DIFÍCIL", "DIFÍCIL"],
-  "gentler foes · embers ×0.75": ["ennemis plus doux · braises ×0,75", "enemigos más suaves · brasas ×0,75", "inimigos mais fracos · brasas ×0,75"],
-  "the delve as intended": ["la descente dans son équilibre d’origine", "el descenso tal como se diseñó", "a exploração como foi pensada"],
-  "brutal foes · embers ×1.25": ["ennemis brutaux · braises ×1,25", "enemigos brutales · brasas ×1,25", "inimigos brutais · brasas ×1,25"],
-  "recommended for your first delve": ["conseillé pour votre première descente", "recomendado para tu primer descenso", "recomendado para sua primeira exploração"],
-  "The Ember Forge opens HARD and Ascension.": ["La Forge des Braises débloque DIFFICILE et l’Ascension.", "La Forja de Brasas desbloquea DIFÍCIL y Ascensión.", "A Forja das Brasas libera DIFÍCIL e Ascensão."],
-  "The delve is the dark below the hearth — floor under floor of it. Go down with your dice, come back with the Ember.": ["La descente mène aux ténèbres sous le foyer, étage après étage. Emportez vos dés et revenez avec la Braise.", "El descenso lleva a la oscuridad bajo el hogar, piso tras piso. Baja con tus dados y vuelve con la Brasa.", "A exploração leva à escuridão sob a lareira, andar após andar. Desça com seus dados e volte com a Brasa."],
-  "Noted": ["Compris", "Entendido", "Entendido"],
-  "Cancel": ["Annuler", "Cancelar", "Cancelar"],
-  "Skip": ["Passer", "Omitir", "Pular"],
-  "Next": ["Suivant", "Siguiente", "Próximo"],
-  "Got it": ["Compris", "Entendido", "Entendi"],
-  "Roll": ["Lancer", "Tirar", "Rolar"],
-  "Attack": ["Attaque", "Atacar", "Atacar"],
-  "Block": ["Parade", "Bloquear", "Bloquear"],
-  "End turn": ["Fin du tour", "Fin del turno", "Fim do turno"],
-  "Reroll ({count})": ["Relance ({count})", "Repetir ({count})", "Rerrolar ({count})"],
-  "Reroll spent": ["Relance utilisée", "Repetición usada", "Rerrolagem usada"],
-  "Risky reroll · FREE": ["Relance risquée · GRATUITE", "Repetición arriesgada · GRATIS", "Rerrolagem arriscada · GRÁTIS"],
-  "Risky reroll · new face −1": ["Relance risquée · résultat −1", "Repetición arriesgada · resultado −1", "Rerrolagem arriscada · resultado −1"],
-  "Pick dice to reroll — FREE this turn": ["Choisissez les dés à relancer — GRATUIT ce tour", "Elige dados para repetir — GRATIS este turno", "Escolha dados para rerrolar — GRÁTIS neste turno"],
-  "Pick dice to reroll — new face −1 pip": ["Choisissez les dés à relancer — nouveau résultat −1 point", "Elige dados para repetir — nuevo resultado −1 punto", "Escolha dados para rerrolar — novo resultado −1 ponto"],
-  "WHAT'S A DELVE?": ["QU’EST-CE QU’UNE DESCENTE ?", "¿QUÉ ES UN DESCENSO?", "O QUE É UMA EXPLORAÇÃO?"],
-  "One descent into the dark. Pick a glowing path on the map, clear each room, and face what waits at the bottom. Win, and every ember you gathered comes home. Fall, and the ledger still keeps half. Either way the delve ends there — the next one starts fresh.": ["Une descente dans les ténèbres. Choisissez un chemin lumineux sur la carte, traversez chaque salle et affrontez ce qui vous attend au fond. En cas de victoire, vous ramenez toutes vos braises. En cas de défaite, vous en gardez la moitié. La descente s’achève, et la suivante repart de zéro.", "Una bajada a la oscuridad. Elige un camino brillante en el mapa, supera cada sala y enfrenta lo que espera al fondo. Si ganas, conservas todas las brasas reunidas. Si caes, el registro guarda la mitad. El descenso termina ahí; el siguiente empieza de cero.", "Uma descida à escuridão. Escolha um caminho iluminado no mapa, vença cada sala e enfrente o que espera no fundo. Se vencer, todas as brasas coletadas voltam com você. Se cair, o registro guarda metade. A exploração termina ali; a próxima começa do zero."],
-  "THE DARK FIGHTS FAIR": ["LES TÉNÈBRES JOUENT FRANC JEU", "LA OSCURIDAD JUEGA LIMPIO", "A ESCURIDÃO JOGA LIMPO"],
-  "The badge above the enemy's head is its next move — attack damage, shield block, or both — and it resolves exactly as shown. A few deep foes wind up a charge or set a counter instead; the badge says so in words the first time you meet one. Flame chips on its body are burn it already suffers, never a threat. Hold any badge to hear it again.": ["L’icône au-dessus de l’ennemi annonce son prochain coup : dégâts, parade ou les deux. Il agit exactement comme annoncé. Certains ennemis préparent une charge ou une riposte ; l’icône l’explique à la première rencontre. Les flammes sur son corps indiquent les brûlures qu’il subit déjà, pas une menace. Maintenez une icône pour relire l’explication.", "El icono sobre el enemigo anuncia su siguiente acción: daño de ataque, bloqueo o ambos. Ocurre tal como se muestra. Algunos enemigos preparan una carga o un contraataque; el icono lo explica la primera vez. Las llamas en su cuerpo son quemaduras que ya sufre, no una amenaza. Mantén pulsado un icono para volver a oírlo.", "O ícone acima do inimigo mostra sua próxima ação: dano de ataque, bloqueio ou ambos. Ela acontece exatamente como indicada. Alguns inimigos preparam uma carga ou um contra-ataque; o ícone explica isso no primeiro encontro. As chamas no corpo são queimaduras que ele já sofre, não uma ameaça. Segure um ícone para ouvir a explicação novamente."],
-  "ROLL, THEN SPEND": ["LANCEZ, PUIS UTILISEZ", "TIRA Y LUEGO USA", "ROLE, DEPOIS USE"],
-  "Roll, then tap a die. ATTACK and BLOCK show a preview before you spend it. Choose one: that die is used for this turn. When you are ready, END TURN lets the enemy make the move shown above its head.": ["Lancez, puis touchez un dé. ATTAQUE et PARADE affichent un aperçu avant de l’utiliser. Choisissez une action : ce dé est alors utilisé pour ce tour. Quand vous êtes prêt, FIN DU TOUR laisse l’ennemi exécuter le coup annoncé au-dessus de sa tête.", "Tira y toca un dado. ATACAR y BLOQUEAR muestran una vista previa antes de usarlo. Elige una acción: ese dado queda usado durante este turno. Cuando estés listo, FIN DEL TURNO permite al enemigo realizar la acción que aparece sobre su cabeza.", "Role e toque em um dado. ATACAR e BLOQUEAR mostram uma prévia antes de usá-lo. Escolha uma ação: esse dado fica usado neste turno. Quando estiver pronto, FIM DO TURNO deixa o inimigo realizar a ação mostrada acima da cabeça dele."],
-  "MATCHING FACES PAY": ["LES COMBINAISONS RAPPORTENT", "LAS COMBINACIONES PREMIAN", "COMBINAÇÕES RECOMPENSAM"],
-  "A PAIR adds +2, a TRIPLE ignites the enemy with burn, and a straight earns a FREE risky reroll. Forge dice bigger at rest fires.": ["Une PAIRE ajoute +2, un BRELAN brûle l’ennemi et une suite offre une relance risquée GRATUITE. Forgez des dés plus grands aux feux de repos.", "Una PAREJA suma +2, un TRÍO quema al enemigo y una escalera da una repetición arriesgada GRATIS. Forja dados mayores en las hogueras de descanso.", "Um PAR soma +2, uma TRINCA queima o inimigo e uma sequência dá uma rerrolagem arriscada GRÁTIS. Forje dados maiores nas fogueiras de descanso."],
-  "BLOCK FADES FAST": ["LA PARADE NE DURE PAS", "EL BLOQUEO DURA POCO", "O BLOQUEIO DURA POUCO"],
-  "Block absorbs the hit shown on the badge, then melts before your next roll. Stack block on turns a BIG attack is telegraphed — and spend nothing on block when the badge only shows a shield.": ["La parade absorbe le coup annoncé, puis disparaît avant votre prochain lancer. Accumulez-la lorsqu’une GROSSE attaque est annoncée ; n’y consacrez rien si l’icône ne montre qu’un bouclier.", "El bloqueo absorbe el golpe anunciado y desaparece antes de tu siguiente tirada. Acumúlalo cuando se anuncie un GRAN ataque; no gastes en bloquear si el icono solo muestra un escudo.", "O bloqueio absorve o golpe anunciado e desaparece antes da próxima rolagem. Acumule bloqueio quando houver um GRANDE ataque previsto; não gaste com isso se o ícone mostrar apenas um escudo."],
-  "AUDIO": ["AUDIO", "AUDIO", "ÁUDIO"],
-  "Music": ["Musique", "Música", "Música"],
-  "Sound effects": ["Effets sonores", "Efectos de sonido", "Efeitos sonoros"],
-  "COMFORT": ["CONFORT", "COMODIDAD", "CONFORTO"],
-  "Haptics": ["Vibrations", "Vibración", "Vibração"],
-  "Blood effects": ["Effets de sang", "Efectos de sangre", "Efeitos de sangue"],
-  "COMBAT VISUALS": ["VISUELS DE COMBAT", "EFECTOS DE COMBATE", "VISUAIS DE COMBATE"],
-  "Off hides blood, ichor and wound marks. Damage and fatigue stay visible.": ["Désactivé : masque le sang, l’ichor et les marques de blessures. Les dégâts et la fatigue restent visibles.", "Desactivado: oculta la sangre, el icor y las heridas. El daño y la fatiga siguen visibles.", "Desativado: oculta sangue, icor e marcas de feridas. O dano e o cansaço continuam visíveis."],
-  "Reduce motion": ["Réduire les animations", "Reducir movimiento", "Reduzir movimento"],
-  "SYSTEM": ["SYSTÈME", "SISTEMA", "SISTEMA"],
-  "REDUCED": ["RÉDUIT", "REDUCIDO", "REDUZIDO"],
-  "FULL": ["COMPLET", "COMPLETO", "COMPLETO"],
-  "Steadies the screen: no shake, no drifting embers.": ["Stabilise l’écran : ni secousses, ni braises flottantes.", "Estabiliza la pantalla: sin sacudidas ni brasas flotantes.", "Estabiliza a tela: sem tremores nem brasas flutuantes."],
-  "PRIVACY": ["CONFIDENTIALITÉ", "PRIVACIDAD", "PRIVACIDADE"],
-  "Gameplay analytics": ["Statistiques de jeu", "Estadísticas de juego", "Estatísticas de jogo"],
-  "NOTIFICATIONS": ["NOTIFICATIONS", "NOTIFICACIONES", "NOTIFICAÇÕES"],
-  "UPDATES": ["MISES À JOUR", "ACTUALIZACIONES", "ATUALIZAÇÕES"],
-  "ABOUT": ["À PROPOS", "ACERCA DE", "SOBRE"],
-  "THE EMBER FORGE": ["LA FORGE DES BRAISES", "LA FORJA DE BRASAS", "A FORJA DAS BRASAS"],
-  "CARRY YOUR EMBER": ["EMPORTEZ VOTRE BRAISE", "LLEVA TU BRASA", "LEVE SUA BRASA"],
-  "Keeper of the Flame supporter crest": ["Emblème de soutien Gardien de la Flamme", "Emblema de apoyo Guardián de la Llama", "Emblema de apoio Guardião da Chama"],
-  "You helped keep the Forge burning.": ["Vous avez aidé la Forge à brûler.", "Ayudaste a mantener encendida la Forja.", "Você ajudou a manter a Forja acesa."],
-  "Thank you. Leave a name by your flame, if you like.": ["Merci. Si vous le souhaitez, laissez un nom près de votre flamme.", "Gracias. Si quieres, deja un nombre junto a tu llama.", "Obrigado. Se quiser, deixe um nome junto à sua chama."],
-  "Add my tribute": ["Ajouter mon hommage", "Añadir mi homenaje", "Adicionar homenagem"],
-  "No thanks": ["Non merci", "No, gracias", "Não, obrigado"],
-  "This device could not save the choice yet.": ["Cet appareil n’a pas encore pu enregistrer votre choix.", "Este dispositivo aún no pudo guardar la elección.", "Este dispositivo ainda não conseguiu salvar a escolha."],
-  "The flame burns brighter thanks to {name}.": ["La flamme brille davantage grâce à {name}.", "La llama brilla más gracias a {name}.", "A chama brilha mais graças a {name}."],
-  "Keeper of the Flame": ["Gardien de la Flamme", "Guardián de la Llama", "Guardião da Chama"],
-  "Keepers of the Flame": ["Gardiens de la Flamme", "Guardianes de la Llama", "Guardiões da Chama"],
-  "KEEPERS OF THE FLAME": ["GARDIENS DE LA FLAMME", "GUARDIANES DE LA LLAMA", "GUARDIÕES DA CHAMA"],
-  "Your choice is active, but could not be saved on this device.": ["Votre choix est actif, mais n’a pas pu être enregistré sur cet appareil.", "Tu elección está activa, pero no se pudo guardar en este dispositivo.", "Sua escolha está ativa, mas não pôde ser salva neste dispositivo."],
-  "Your choice is active, but this device could not save it. Try again or come back through Settings.": ["Votre choix est actif, mais cet appareil n’a pas pu l’enregistrer. Réessayez ou revenez par les Paramètres.", "Tu elección está activa, pero este dispositivo no pudo guardarla. Inténtalo otra vez o vuelve desde Ajustes.", "Sua escolha está ativa, mas este dispositivo não conseguiu salvá-la. Tente novamente ou volte pelas Configurações."],
-  "The Forge burns because people like you chose to support it. Thank you.": ["La Forge brûle grâce à des personnes comme vous qui ont choisi de la soutenir. Merci.", "La Forja arde porque personas como tú decidieron apoyarla. Gracias.", "A Forja arde porque pessoas como você escolheram apoiá-la. Obrigado."],
-  "A nickname is enough. It stays on this device, is not uploaded or added to public credits, and is not included in save codes. You can edit, hide or remove it in Settings.": ["Un pseudonyme suffit. Il reste sur cet appareil : il n’est ni envoyé, ni ajouté aux crédits publics, ni inclus dans les codes de sauvegarde. Vous pouvez le modifier, le masquer ou le supprimer dans les Paramètres.", "Basta con un apodo. Se queda en este dispositivo: no se sube, no aparece en los créditos públicos ni se incluye en los códigos de guardado. Puedes editarlo, ocultarlo o eliminarlo en Ajustes.", "Um apelido basta. Ele fica neste dispositivo: não é enviado, não aparece nos créditos públicos nem é incluído nos códigos de salvamento. Você pode editar, ocultar ou remover o nome nas Configurações."],
-  "Name by your flame (optional)": ["Nom près de votre flamme (facultatif)", "Nombre junto a tu llama (opcional)", "Nome junto à sua chama (opcional)"],
-  "Your nickname": ["Votre pseudonyme", "Tu apodo", "Seu apelido"],
-  "Show my name on the title": ["Afficher mon nom à l’accueil", "Mostrar mi nombre en el inicio", "Mostrar meu nome no início"],
-  "Wear the supporter crest": ["Afficher l’emblème de soutien", "Mostrar el emblema de apoyo", "Mostrar o emblema de apoio"],
-  "Saving…": ["Enregistrement…", "Guardando…", "Salvando…"],
-  "Save tribute": ["Enregistrer l’hommage", "Guardar homenaje", "Salvar homenagem"],
-  "A personal thank-you for keeping the Forge burning. Your tribute stays on this device. No gameplay advantage.": ["Un remerciement personnel pour votre soutien à la Forge. Votre hommage reste sur cet appareil. Aucun avantage de jeu.", "Un agradecimiento personal por mantener la Forja encendida. Tu homenaje se queda en este dispositivo. Sin ventajas en el juego.", "Um agradecimento pessoal por manter a Forja acesa. Sua homenagem fica neste dispositivo. Sem vantagens no jogo."],
-  "Edit / hide tribute": ["Modifier / masquer l’hommage", "Editar / ocultar homenaje", "Editar / ocultar homenagem"],
-  "Remove name": ["Supprimer le nom", "Eliminar nombre", "Remover nome"]
+  "Language": [
+    "Langue",
+    "Idioma",
+    "Idioma",
+    "언어"
+  ],
+  "System": [
+    "Système",
+    "Sistema",
+    "Sistema",
+    "시스템 설정"
+  ],
+  "Menus, the play guide and supporter tribute are translated. Some stories and advanced descriptions remain in English.": [
+    "Les menus, le guide et l’hommage aux soutiens sont traduits. Certains récits et descriptions avancées restent en anglais.",
+    "Los menús, la guía y el homenaje a quienes apoyan el juego están traducidos. Algunas historias y descripciones avanzadas siguen en inglés.",
+    "Os menus, o guia e a homenagem aos apoiadores estão traduzidos. Algumas histórias e descrições avançadas continuam em inglês.",
+    "메뉴, 플레이 가이드, 주사위·유물·적 이름과 후원자 헌정이 번역됩니다. 일부 이야기 문구는 영어로 유지됩니다."
+  ],
+  "Settings": [
+    "Paramètres",
+    "Ajustes",
+    "Configurações",
+    "설정"
+  ],
+  "How to play": [
+    "Comment jouer",
+    "Cómo jugar",
+    "Como jogar",
+    "플레이 방법"
+  ],
+  "The Ledger": [
+    "Le registre",
+    "El registro",
+    "O registro",
+    "탐험 기록부"
+  ],
+  "A dice-builder delve into the dark": [
+    "Une descente dans les ténèbres, les dés en main",
+    "Desciende a la oscuridad y forja tus dados",
+    "Desça à escuridão e forje seus dados",
+    "어둠 속으로 내려가는 주사위 로그라이트"
+  ],
+  "Delve": [
+    "Descendre",
+    "Descender",
+    "Explorar",
+    "탐험 시작"
+  ],
+  "Daily Delve — {date}": [
+    "Descente du jour — {date}",
+    "Descenso diario — {date}",
+    "Exploração diária — {date}",
+    "일일 탐험 — {date}"
+  ],
+  "Weekly — {rule}": [
+    "Semaine — {rule}",
+    "Semanal — {rule}",
+    "Semanal — {rule}",
+    "주간 탐험 — {rule}"
+  ],
+  "Choose a delver": [
+    "Choisir un personnage",
+    "Elegir personaje",
+    "Escolher personagem",
+    "탐험가 선택"
+  ],
+  "Delve a seed": [
+    "Jouer une graine",
+    "Jugar una semilla",
+    "Jogar uma semente",
+    "시드로 탐험"
+  ],
+  "A seed decides the whole delve — map, offers, rolls. Paste a Delve Code or a number from a run summary, or type any word.": [
+    "La graine détermine toute la descente : carte, offres et lancers. Collez un code de descente ou un nombre tiré d’un bilan, ou saisissez un mot.",
+    "La semilla determina todo el descenso: mapa, ofertas y tiradas. Pega un código de descenso o un número del resumen de una partida, o escribe una palabra.",
+    "A semente define toda a exploração: mapa, ofertas e rolagens. Cole um código de exploração ou um número do resumo de uma partida, ou digite uma palavra.",
+    "시드가 지도, 보상, 주사위 결과까지 탐험 전체를 결정합니다. 탐험 코드나 결과 숫자를 붙여 넣거나 원하는 단어를 입력하세요."
+  ],
+  "code, seed, or word": [
+    "code, graine ou mot",
+    "código, semilla o palabra",
+    "código, semente ou palavra",
+    "코드, 시드 또는 단어"
+  ],
+  "EMBERS": [
+    "BRAISES",
+    "BRASAS",
+    "BRASAS",
+    "불씨"
+  ],
+  "WINS": [
+    "VICTOIRES",
+    "VICTORIAS",
+    "VITÓRIAS",
+    "승리"
+  ],
+  "SHORT DELVE": [
+    "DESCENTE COURTE",
+    "DESCENSO CORTO",
+    "EXPLORAÇÃO CURTA",
+    "짧은 탐험"
+  ],
+  "six floors — a shorter sit": [
+    "six étages — une partie plus courte",
+    "seis pisos — una partida más corta",
+    "seis andares — uma partida mais curta",
+    "6층 구성 — 가볍게 즐기는 한 판"
+  ],
+  "EASY": [
+    "FACILE",
+    "FÁCIL",
+    "FÁCIL",
+    "쉬움"
+  ],
+  "NORMAL": [
+    "NORMAL",
+    "NORMAL",
+    "NORMAL",
+    "보통"
+  ],
+  "HARD": [
+    "DIFFICILE",
+    "DIFÍCIL",
+    "DIFÍCIL",
+    "어려움"
+  ],
+  "gentler foes · embers ×0.75": [
+    "ennemis plus doux · braises ×0,75",
+    "enemigos más suaves · brasas ×0,75",
+    "inimigos mais fracos · brasas ×0,75",
+    "부드러운 적 · 불씨 ×0.75"
+  ],
+  "the delve as intended": [
+    "la descente dans son équilibre d’origine",
+    "el descenso tal como se diseñó",
+    "a exploração como foi pensada",
+    "기본 밸런스 그대로의 탐험"
+  ],
+  "brutal foes · embers ×1.25": [
+    "ennemis brutaux · braises ×1,25",
+    "enemigos brutales · brasas ×1,25",
+    "inimigos brutais · brasas ×1,25",
+    "강력한 적 · 불씨 ×1.25"
+  ],
+  "recommended for your first delve": [
+    "conseillé pour votre première descente",
+    "recomendado para tu primer descenso",
+    "recomendado para sua primeira exploração",
+    "첫 탐험에 추천"
+  ],
+  "The Ember Forge opens HARD and Ascension.": [
+    "La Forge des Braises débloque DIFFICILE et l’Ascension.",
+    "La Forja de Brasas desbloquea DIFÍCIL y Ascensión.",
+    "A Forja das Brasas libera DIFÍCIL e Ascensão.",
+    "불씨 대장간에서 어려움과 승천 모드가 열립니다."
+  ],
+  "The delve is the dark below the hearth — floor under floor of it. Go down with your dice, come back with the Ember.": [
+    "La descente mène aux ténèbres sous le foyer, étage après étage. Emportez vos dés et revenez avec la Braise.",
+    "El descenso lleva a la oscuridad bajo el hogar, piso tras piso. Baja con tus dados y vuelve con la Brasa.",
+    "A exploração leva à escuridão sob a lareira, andar após andar. Desça com seus dados e volte com a Brasa.",
+    "화덕 아래 끝없는 어둠의 층이 펼쳐져 있습니다. 주사위를 들고 내려가 불씨를 되찾아 오세요."
+  ],
+  "Noted": [
+    "Compris",
+    "Entendido",
+    "Entendido",
+    "알겠습니다"
+  ],
+  "Cancel": [
+    "Annuler",
+    "Cancelar",
+    "Cancelar",
+    "취소"
+  ],
+  "Skip": [
+    "Passer",
+    "Omitir",
+    "Pular",
+    "건너뛰기"
+  ],
+  "Next": [
+    "Suivant",
+    "Siguiente",
+    "Próximo",
+    "다음"
+  ],
+  "Got it": [
+    "Compris",
+    "Entendido",
+    "Entendi",
+    "확인"
+  ],
+  "Roll": [
+    "Lancer",
+    "Tirar",
+    "Rolar",
+    "굴리기"
+  ],
+  "Attack": [
+    "Attaque",
+    "Atacar",
+    "Atacar",
+    "공격"
+  ],
+  "Block": [
+    "Parade",
+    "Bloquear",
+    "Bloquear",
+    "방어"
+  ],
+  "End turn": [
+    "Fin du tour",
+    "Fin del turno",
+    "Fim do turno",
+    "턴 종료"
+  ],
+  "Reroll ({count})": [
+    "Relance ({count})",
+    "Repetir ({count})",
+    "Rerrolar ({count})",
+    "다시 굴리기 ({count})"
+  ],
+  "Reroll spent": [
+    "Relance utilisée",
+    "Repetición usada",
+    "Rerrolagem usada",
+    "다시 굴리기 완료"
+  ],
+  "Risky reroll · FREE": [
+    "Relance risquée · GRATUITE",
+    "Repetición arriesgada · GRATIS",
+    "Rerrolagem arriscada · GRÁTIS",
+    "위험 재굴림 · 무료"
+  ],
+  "Risky reroll · new face −1": [
+    "Relance risquée · résultat −1",
+    "Repetición arriesgada · resultado −1",
+    "Rerrolagem arriscada · resultado −1",
+    "위험 재굴림 · 새 눈 −1"
+  ],
+  "Pick dice to reroll — FREE this turn": [
+    "Choisissez les dés à relancer — GRATUIT ce tour",
+    "Elige dados para repetir — GRATIS este turno",
+    "Escolha dados para rerrolar — GRÁTIS neste turno",
+    "다시 굴릴 주사위 선택 — 이번 턴 무료"
+  ],
+  "Pick dice to reroll — new face −1 pip": [
+    "Choisissez les dés à relancer — nouveau résultat −1 point",
+    "Elige dados para repetir — nuevo resultado −1 punto",
+    "Escolha dados para rerrolar — novo resultado −1 ponto",
+    "다시 굴릴 주사위 선택 — 새 눈 −1"
+  ],
+  "WHAT'S A DELVE?": [
+    "QU’EST-CE QU’UNE DESCENTE ?",
+    "¿QUÉ ES UN DESCENSO?",
+    "O QUE É UMA EXPLORAÇÃO?",
+    "탐험이란 무엇인가요?"
+  ],
+  "One descent into the dark. Pick a glowing path on the map, clear each room, and face what waits at the bottom. Win, and every ember you gathered comes home. Fall, and the ledger still keeps half. Either way the delve ends there — the next one starts fresh.": [
+    "Une descente dans les ténèbres. Choisissez un chemin lumineux sur la carte, traversez chaque salle et affrontez ce qui vous attend au fond. En cas de victoire, vous ramenez toutes vos braises. En cas de défaite, vous en gardez la moitié. La descente s’achève, et la suivante repart de zéro.",
+    "Una bajada a la oscuridad. Elige un camino brillante en el mapa, supera cada sala y enfrenta lo que espera al fondo. Si ganas, conservas todas las brasas reunidas. Si caes, el registro guarda la mitad. El descenso termina ahí; el siguiente empieza de cero.",
+    "Uma descida à escuridão. Escolha um caminho iluminado no mapa, vença cada sala e enfrente o que espera no fundo. Se vencer, todas as brasas coletadas voltam com você. Se cair, o registro guarda metade. A exploração termina ali; a próxima começa do zero.",
+    "어둠 속으로 내려가는 한 번의 여정입니다. 지도에서 빛나는 길을 골라 방을 돌파하고, 가장 깊은 곳의 보스와 맞서세요. 승리하면 모은 불씨를 모두 가져오고, 쓰러져도 절반은 기록부에 남습니다. 탐험이 끝나면 다음 판은 새롭게 시작됩니다."
+  ],
+  "THE DARK FIGHTS FAIR": [
+    "LES TÉNÈBRES JOUENT FRANC JEU",
+    "LA OSCURIDAD JUEGA LIMPIO",
+    "A ESCURIDÃO JOGA LIMPO",
+    "어둠은 공정하게 싸웁니다"
+  ],
+  "The badge above the enemy's head is its next move — attack damage, shield block, or both — and it resolves exactly as shown. A few deep foes wind up a charge or set a counter instead; the badge says so in words the first time you meet one. Flame chips on its body are burn it already suffers, never a threat. Hold any badge to hear it again.": [
+    "L’icône au-dessus de l’ennemi annonce son prochain coup : dégâts, parade ou les deux. Il agit exactement comme annoncé. Certains ennemis préparent une charge ou une riposte ; l’icône l’explique à la première rencontre. Les flammes sur son corps indiquent les brûlures qu’il subit déjà, pas une menace. Maintenez une icône pour relire l’explication.",
+    "El icono sobre el enemigo anuncia su siguiente acción: daño de ataque, bloqueo o ambos. Ocurre tal como se muestra. Algunos enemigos preparan una carga o un contraataque; el icono lo explica la primera vez. Las llamas en su cuerpo son quemaduras que ya sufre, no una amenaza. Mantén pulsado un icono para volver a oírlo.",
+    "O ícone acima do inimigo mostra sua próxima ação: dano de ataque, bloqueio ou ambos. Ela acontece exatamente como indicada. Alguns inimigos preparam uma carga ou um contra-ataque; o ícone explica isso no primeiro encontro. As chamas no corpo são queimaduras que ele já sofre, não uma ameaça. Segure um ícone para ouvir a explicação novamente.",
+    "적 머리 위의 배지는 다음 행동(공격, 방어 또는 둘 다)을 보여주며 표시된 수치 그대로 실행됩니다. 깊은 층의 일부 적은 충전이나 반격을 준비하며, 첫 조우 시 배지에 설명이 뜹니다. 몸에 붙은 불꽃은 이미 받고 있는 화상 피해입니다. 배지를 길게 누르면 설명을 다시 볼 수 있습니다."
+  ],
+  "ROLL, THEN SPEND": [
+    "LANCEZ, PUIS UTILISEZ",
+    "TIRA Y LUEGO USA",
+    "ROLE, DEPOIS USE",
+    "굴리고, 배치하세요"
+  ],
+  "Roll, then tap a die. ATTACK and BLOCK show a preview before you spend it. Choose one: that die is used for this turn. When you are ready, END TURN lets the enemy make the move shown above its head.": [
+    "Lancez, puis touchez un dé. ATTAQUE et PARADE affichent un aperçu avant de l’utiliser. Choisissez une action : ce dé est alors utilisé pour ce tour. Quand vous êtes prêt, FIN DU TOUR laisse l’ennemi exécuter le coup annoncé au-dessus de sa tête.",
+    "Tira y toca un dado. ATACAR y BLOQUEAR muestran una vista previa antes de usarlo. Elige una acción: ese dado queda usado durante este turno. Cuando estés listo, FIN DEL TURNO permite al enemigo realizar la acción que aparece sobre su cabeza.",
+    "Role e toque em um dado. ATACAR e BLOQUEAR mostram uma prévia antes de usá-lo. Escolha uma ação: esse dado fica usado neste turno. Quando estiver pronto, FIM DO TURNO deixa o inimigo realizar a ação mostrada acima da cabeça dele.",
+    "주사위를 굴린 뒤 하나를 탭하세요. 공격과 방어 버튼에 사용 전 미리보기가 표시됩니다. 하나를 고르면 해당 주사위는 이번 턴에 소모됩니다. 준비되면 턴 종료를 눌러 적의 예고된 행동을 받아내세요."
+  ],
+  "MATCHING FACES PAY": [
+    "LES COMBINAISONS RAPPORTENT",
+    "LAS COMBINACIONES PREMIAN",
+    "COMBINAÇÕES RECOMPENSAM",
+    "같은 눈의 시너지"
+  ],
+  "A PAIR adds +2, a TRIPLE ignites the enemy with burn, and a straight earns a FREE risky reroll. Forge dice bigger at rest fires.": [
+    "Une PAIRE ajoute +2, un BRELAN brûle l’ennemi et une suite offre une relance risquée GRATUITE. Forgez des dés plus grands aux feux de repos.",
+    "Una PAREJA suma +2, un TRÍO quema al enemigo y una escalera da una repetición arriesgada GRATIS. Forja dados mayores en las hogueras de descanso.",
+    "Um PAR soma +2, uma TRINCA queima o inimigo e uma sequência dá uma rerrolagem arriscada GRÁTIS. Forje dados maiores nas fogueiras de descanso.",
+    "페어(2개)는 +2 보너스, 트리플(3개)은 적에게 화상을 입히고, 스트레이트는 무료 위험 재굴림을 줍니다. 모닥불에서 주사위를 더 크게 단련하세요."
+  ],
+  "BLOCK FADES FAST": [
+    "LA PARADE NE DURE PAS",
+    "EL BLOQUEO DURA POCO",
+    "O BLOQUEIO DURA POUCO",
+    "방어는 금세 사라집니다"
+  ],
+  "Block absorbs the hit shown on the badge, then melts before your next roll. Stack block on turns a BIG attack is telegraphed — and spend nothing on block when the badge only shows a shield.": [
+    "La parade absorbe le coup annoncé, puis disparaît avant votre prochain lancer. Accumulez-la lorsqu’une GROSSE attaque est annoncée ; n’y consacrez rien si l’icône ne montre qu’un bouclier.",
+    "El bloqueo absorbe el golpe anunciado y desaparece antes de tu siguiente tirada. Acumúlalo cuando se anuncie un GRAN ataque; no gastes en bloquear si el icono solo muestra un escudo.",
+    "O bloqueio absorve o golpe anunciado e desaparece antes da próxima rolagem. Acumule bloqueio quando houver um GRANDE ataque previsto; não gaste com isso se o ícone mostrar apenas um escudo.",
+    "방어도는 배지에 예고된 피해를 막아낸 뒤 다음 굴림 전에 사라집니다. 큰 공격이 예고된 턴에 방어를 쌓고, 적이 방패만 예고했다면 방어에 주사위를 쓰지 마세요."
+  ],
+  "AUDIO": [
+    "AUDIO",
+    "AUDIO",
+    "ÁUDIO",
+    "오디오"
+  ],
+  "Music": [
+    "Musique",
+    "Música",
+    "Música",
+    "배경 음악"
+  ],
+  "Sound effects": [
+    "Effets sonores",
+    "Efectos de sonido",
+    "Efeitos sonoros",
+    "효과음"
+  ],
+  "COMFORT": [
+    "CONFORT",
+    "COMODIDAD",
+    "CONFORTO",
+    "편의 설정"
+  ],
+  "Haptics": [
+    "Vibrations",
+    "Vibración",
+    "Vibração",
+    "진동 피드백"
+  ],
+  "Blood effects": [
+    "Effets de sang",
+    "Efectos de sangre",
+    "Efeitos de sangue",
+    "출혈 효과"
+  ],
+  "COMBAT VISUALS": [
+    "VISUELS DE COMBAT",
+    "EFECTOS DE COMBATE",
+    "VISUAIS DE COMBATE",
+    "전투 연출"
+  ],
+  "Off hides blood, ichor and wound marks. Damage and fatigue stay visible.": [
+    "Désactivé : masque le sang, l’ichor et les marques de blessures. Les dégâts et la fatigue restent visibles.",
+    "Desactivado: oculta la sangre, el icor y las heridas. El daño y la fatiga siguen visibles.",
+    "Desativado: oculta sangue, icor e marcas de feridas. O dano e o cansaço continuam visíveis.",
+    "끄면 혈흔, 이코르, 상처 자국을 숨깁니다. 피해 수치와 피로 연출은 유지됩니다."
+  ],
+  "Reduce motion": [
+    "Réduire les animations",
+    "Reducir movimiento",
+    "Reduzir movimento",
+    "화면 움직임 줄이기"
+  ],
+  "SYSTEM": [
+    "SYSTÈME",
+    "SISTEMA",
+    "SISTEMA",
+    "시스템"
+  ],
+  "REDUCED": [
+    "RÉDUIT",
+    "REDUCIDO",
+    "REDUZIDO",
+    "줄임"
+  ],
+  "FULL": [
+    "COMPLET",
+    "COMPLETO",
+    "COMPLETO",
+    "전체"
+  ],
+  "Steadies the screen: no shake, no drifting embers.": [
+    "Stabilise l’écran : ni secousses, ni braises flottantes.",
+    "Estabiliza la pantalla: sin sacudidas ni brasas flotantes.",
+    "Estabiliza a tela: sem tremores nem brasas flutuantes.",
+    "화면을 안정시킵니다: 흔들림과 흩날리는 불티를 끕니다."
+  ],
+  "PRIVACY": [
+    "CONFIDENTIALITÉ",
+    "PRIVACIDAD",
+    "PRIVACIDADE",
+    "개인정보"
+  ],
+  "Gameplay analytics": [
+    "Statistiques de jeu",
+    "Estadísticas de juego",
+    "Estatísticas de jogo",
+    "플레이 통계 전송"
+  ],
+  "NOTIFICATIONS": [
+    "NOTIFICATIONS",
+    "NOTIFICACIONES",
+    "NOTIFICAÇÕES",
+    "알림"
+  ],
+  "UPDATES": [
+    "MISES À JOUR",
+    "ACTUALIZACIONES",
+    "ATUALIZAÇÕES",
+    "업데이트"
+  ],
+  "ABOUT": [
+    "À PROPOS",
+    "ACERCA DE",
+    "SOBRE",
+    "정보"
+  ],
+  "THE EMBER FORGE": [
+    "LA FORGE DES BRAISES",
+    "LA FORJA DE BRASAS",
+    "A FORJA DAS BRASAS",
+    "불씨 대장간"
+  ],
+  "CARRY YOUR EMBER": [
+    "EMPORTEZ VOTRE BRAISE",
+    "LLEVA TU BRASA",
+    "LEVE SUA BRASA",
+    "불씨 저장 옮기기"
+  ],
+  "Keeper of the Flame supporter crest": [
+    "Emblème de soutien Gardien de la Flamme",
+    "Emblema de apoyo Guardián de la Llama",
+    "Emblema de apoio Guardião da Chama",
+    "불꽃 수호자 후원 문장"
+  ],
+  "You helped keep the Forge burning.": [
+    "Vous avez aidé la Forge à brûler.",
+    "Ayudaste a mantener encendida la Forja.",
+    "Você ajudou a manter a Forja acesa.",
+    "대장간의 불꽃을 지키는 데 함께해 주셨습니다."
+  ],
+  "Thank you. Leave a name by your flame, if you like.": [
+    "Merci. Si vous le souhaitez, laissez un nom près de votre flamme.",
+    "Gracias. Si quieres, deja un nombre junto a tu llama.",
+    "Obrigado. Se quiser, deixe um nome junto à sua chama.",
+    "감사합니다. 원하신다면 불꽃 옆에 이름을 남겨 주세요."
+  ],
+  "Add my tribute": [
+    "Ajouter mon hommage",
+    "Añadir mi homenaje",
+    "Adicionar homenagem",
+    "헌정 이름 남기기"
+  ],
+  "No thanks": [
+    "Non merci",
+    "No, gracias",
+    "Não, obrigado",
+    "괜찮습니다"
+  ],
+  "This device could not save the choice yet.": [
+    "Cet appareil n’a pas encore pu enregistrer votre choix.",
+    "Este dispositivo aún no pudo guardar la elección.",
+    "Este dispositivo ainda não conseguiu salvar a escolha.",
+    "이 기기에 아직 선택을 저장하지 못했습니다."
+  ],
+  "The flame burns brighter thanks to {name}.": [
+    "La flamme brille davantage grâce à {name}.",
+    "La llama brilla más gracias a {name}.",
+    "A chama brilha mais graças a {name}.",
+    "{name} 님 덕분에 불꽃이 더 밝게 타오릅니다."
+  ],
+  "Keeper of the Flame": [
+    "Gardien de la Flamme",
+    "Guardián de la Llama",
+    "Guardião da Chama",
+    "불꽃 수호자"
+  ],
+  "Keepers of the Flame": [
+    "Gardiens de la Flamme",
+    "Guardianes de la Llama",
+    "Guardiões da Chama",
+    "불꽃 수호자들"
+  ],
+  "KEEPERS OF THE FLAME": [
+    "GARDIENS DE LA FLAMME",
+    "GUARDIANES DE LA LLAMA",
+    "GUARDIÕES DA CHAMA",
+    "불꽃 수호자들"
+  ],
+  "Your choice is active, but could not be saved on this device.": [
+    "Votre choix est actif, mais n’a pas pu être enregistré sur cet appareil.",
+    "Tu elección está activa, pero no se pudo guardar en este dispositivo.",
+    "Sua escolha está ativa, mas não pôde ser salva neste dispositivo.",
+    "선택이 적용되었지만 이 기기에 저장하지 못했습니다."
+  ],
+  "Your choice is active, but this device could not save it. Try again or come back through Settings.": [
+    "Votre choix est actif, mais cet appareil n’a pas pu l’enregistrer. Réessayez ou revenez par les Paramètres.",
+    "Tu elección está activa, pero este dispositivo no pudo guardarla. Inténtalo otra vez o vuelve desde Ajustes.",
+    "Sua escolha está ativa, mas este dispositivo não conseguiu salvá-la. Tente novamente ou volte pelas Configurações.",
+    "선택이 적용되었지만 이 기기에 저장하지 못했습니다. 다시 시도하거나 설정에서 변경해 주세요."
+  ],
+  "The Forge burns because people like you chose to support it. Thank you.": [
+    "La Forge brûle grâce à des personnes comme vous qui ont choisi de la soutenir. Merci.",
+    "La Forja arde porque personas como tú decidieron apoyarla. Gracias.",
+    "A Forja arde porque pessoas como você escolheram apoiá-la. Obrigado.",
+    "대장간은 여러분 같은 후원자분들 덕분에 계속 타오릅니다. 진심으로 감사합니다."
+  ],
+  "A nickname is enough. It stays on this device, is not uploaded or added to public credits, and is not included in save codes. You can edit, hide or remove it in Settings.": [
+    "Un pseudonyme suffit. Il reste sur cet appareil : il n’est ni envoyé, ni ajouté aux crédits publics, ni inclus dans les codes de sauvegarde. Vous pouvez le modifier, le masquer ou le supprimer dans les Paramètres.",
+    "Basta con un apodo. Se queda en este dispositivo: no se sube, no aparece en los créditos públicos ni se incluye en los códigos de guardado. Puedes editarlo, ocultarlo o eliminarlo en Ajustes.",
+    "Um apelido basta. Ele fica neste dispositivo: não é enviado, não aparece nos créditos públicos nem é incluído nos códigos de salvamento. Você pode editar, ocultar ou remover o nome nas Configurações.",
+    "별명만으로도 충분합니다. 이름은 이 기기에만 저장되며 외부 전송, 공개 크레딧, 저장 코드에 포함되지 않습니다. 설정에서 언제든 수정·숨김·삭제할 수 있습니다."
+  ],
+  "Name by your flame (optional)": [
+    "Nom près de votre flamme (facultatif)",
+    "Nombre junto a tu llama (opcional)",
+    "Nome junto à sua chama (opcional)",
+    "불꽃 옆에 남길 이름 (선택)"
+  ],
+  "Your nickname": [
+    "Votre pseudonyme",
+    "Tu apodo",
+    "Seu apelido",
+    "별명 입력"
+  ],
+  "Show my name on the title": [
+    "Afficher mon nom à l’accueil",
+    "Mostrar mi nombre en el inicio",
+    "Mostrar meu nome no início",
+    "타이틀 화면에 이름 표시"
+  ],
+  "Wear the supporter crest": [
+    "Afficher l’emblème de soutien",
+    "Mostrar el emblema de apoyo",
+    "Mostrar o emblema de apoio",
+    "후원자 문장 표시"
+  ],
+  "Saving…": [
+    "Enregistrement…",
+    "Guardando…",
+    "Salvando…",
+    "저장 중…"
+  ],
+  "Save tribute": [
+    "Enregistrer l’hommage",
+    "Guardar homenaje",
+    "Salvar homenagem",
+    "헌정 저장"
+  ],
+  "A personal thank-you for keeping the Forge burning. Your tribute stays on this device. No gameplay advantage.": [
+    "Un remerciement personnel pour votre soutien à la Forge. Votre hommage reste sur cet appareil. Aucun avantage de jeu.",
+    "Un agradecimiento personal por mantener la Forja encendida. Tu homenaje se queda en este dispositivo. Sin ventajas en el juego.",
+    "Um agradecimento pessoal por manter a Forja acesa. Sua homenagem fica neste dispositivo. Sem vantagens no jogo.",
+    "대장간을 후원해 주신 분께 드리는 감사의 표시입니다. 이 기기에만 남으며 게임플레이 이점은 없습니다."
+  ],
+  "Edit / hide tribute": [
+    "Modifier / masquer l’hommage",
+    "Editar / ocultar homenaje",
+    "Editar / ocultar homenagem",
+    "헌정 수정 / 숨기기"
+  ],
+  "Remove name": [
+    "Supprimer le nom",
+    "Eliminar nombre",
+    "Remover nome",
+    "이름 삭제"
+  ],
+  "Copy text summary": [
+    "Copier le résumé texte",
+    "Copiar resumen de texto",
+    "Copiar resumo em texto",
+    "텍스트 요약 복사"
+  ],
+  "Run summary copied": [
+    "Résumé de descente copié",
+    "Resumen de partida copiado",
+    "Resumo da exploração copiado",
+    "탐험 요약이 복사되었습니다"
+  ],
+  "Share this delve": [
+    "Partager cette descente",
+    "Compartir este descenso",
+    "Compartilhar esta exploração",
+    "이번 탐험 공유"
+  ],
+  "Delve again": [
+    "Redescendre",
+    "Descender de nuevo",
+    "Explorar de novo",
+    "다시 탐험"
+  ],
+  "Title": [
+    "Accueil",
+    "Inicio",
+    "Início",
+    "타이틀"
+  ],
+  "Best daily: floor {floor} · {embers} embers": [
+    "Meilleure du jour : étage {floor} · {embers} braises",
+    "Mejor diario: piso {floor} · {embers} brasas",
+    "Melhor diária: andar {floor} · {embers} brasas",
+    "일일 최고 기록: {floor}층 · 불씨 {embers}"
+  ],
+  "New daily personal best — floor {floor}, {embers} embers": [
+    "Nouveau record du jour — étage {floor}, {embers} braises",
+    "Nuevo récord diario — piso {floor}, {embers} brasas",
+    "Novo recorde diário — andar {floor}, {embers} brasas",
+    "새 일일 최고 기록 — {floor}층, 불씨 {embers}"
+  ],
+  "{days} days in a row": [
+    "{days} jours d’affilée",
+    "{days} días seguidos",
+    "{days} dias seguidos",
+    "{days}일 연속 탐험"
+  ],
+  "PAIR +{bonus}": [
+    "PAIRE +{bonus}",
+    "PAREJA +{bonus}",
+    "PAR +{bonus}",
+    "페어 +{bonus}"
+  ],
+  "TRIPLE · BURN": [
+    "BRELAN · BRÛLURE",
+    "TRÍO · QUEMADURA",
+    "TRINCA · QUEIMA",
+    "트리플 · 화상"
+  ],
+  "STRAIGHT · FREE REROLL": [
+    "SUITE · RELANCE GRATUITE",
+    "ESCALERA · REPETICIÓN GRATIS",
+    "SEQUÊNCIA · RERROLAGEM GRÁTIS",
+    "스트레이트 · 무료 재굴림"
+  ],
+  "Blocked!": [
+    "Bloqué !",
+    "¡Bloqueado!",
+    "Bloqueado!",
+    "완벽 방어!"
+  ],
+  "{net} net dmg": [
+    "{net} dégâts nets",
+    "{net} daño neto",
+    "{net} dano líquido",
+    "실제 피해 {net}"
+  ],
+  "Embers banked": [
+    "Braises gardées",
+    "Brasas guardadas",
+    "Brasas guardadas",
+    "획득한 불씨"
+  ],
+  "Fights won": [
+    "Combats gagnés",
+    "Combates ganados",
+    "Lutas vencidas",
+    "승리한 전투"
+  ],
+  "Gold at the end": [
+    "Or à la fin",
+    "Oro al final",
+    "Ouro no final",
+    "남은 골드"
+  ],
+  "The Ember is yours": [
+    "La Braise est à vous",
+    "La Brasa es tuya",
+    "A Brasa é sua",
+    "불씨를 되찾았습니다"
+  ],
+  "The dark claims you": [
+    "Les ténèbres vous emportent",
+    "La oscuridad te reclama",
+    "A escuridão o leva",
+    "어둠에 쓰러졌습니다"
+  ],
+  "Retrace this delve": [
+    "Refaire cette descente",
+    "Repetir este descenso",
+    "Refazer esta exploração",
+    "같은 시드 재도전"
+  ],
+  "Close": [
+    "Fermer",
+    "Cerrar",
+    "Fechar",
+    "닫기"
+  ],
+  "Share": [
+    "Partager",
+    "Compartir",
+    "Compartilhar",
+    "공유"
+  ]
 }

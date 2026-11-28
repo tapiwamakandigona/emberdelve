@@ -353,6 +353,26 @@ class SummaryScreen extends StatelessWidget {
                                             ),
                                           ),
                                         ],
+                                        if (c.pendingDailyPersonalBest) ...[
+                                          const SizedBox(height: Space.s),
+                                          Text(
+                                            tr(
+                                              context,
+                                              'New daily personal best — floor {floor}, {embers} embers',
+                                              args: {
+                                                'floor': c.meta.dailyBestFloor,
+                                                'embers': c.meta.dailyBestEmbers,
+                                              },
+                                            ),
+                                            key: const ValueKey(
+                                              'daily-personal-best-line',
+                                            ),
+                                            textAlign: TextAlign.center,
+                                            style: EmberText.body.copyWith(
+                                              color: EmberColors.gold,
+                                            ),
+                                          ),
+                                        ],
                                         // THE FIRST FALL: the first-ever run's loss is
                                         // framed as the genre's normal beat, not a
                                         // failure screen — and the banked embers above
