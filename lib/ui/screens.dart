@@ -1,6 +1,9 @@
 // lib/ui/screens.dart — every screen, routed by sim.phase. Screens render only
 // from controller.state() and never poke sim internals. Layout is portrait,
 // one-thumb: the primary action lives in the bottom zone on every screen.
+import '../sim/bounties.dart';
+import 'screens/bounties_screen.dart';
+import 'screens/tavern_hub_screen.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -48,6 +51,7 @@ import '../meta/keeper.dart';
 import '../meta/play_games_service.dart';
 import '../meta/update_service.dart';
 import '../sim/assignment.dart';
+import '../sim/combos.dart' show detectCombos;
 import '../sim/keystones.dart';
 import '../sim/run_dice.dart';
 import '../sim/run_layer.dart' show bossForSeed, healPreview, restHealPreview;

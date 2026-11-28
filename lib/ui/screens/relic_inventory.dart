@@ -76,7 +76,7 @@ void showRelicInventory(BuildContext context, GameController c) {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      def.name,
+                                      tr(ctx, def.name),
                                       style: EmberText.label,
                                     ),
                                   ),
@@ -90,7 +90,7 @@ void showRelicInventory(BuildContext context, GameController c) {
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              Text(def.text, style: EmberText.bodyDim),
+                              Text(tr(ctx, def.text), style: EmberText.bodyDim),
                             ],
                           ),
                         ),

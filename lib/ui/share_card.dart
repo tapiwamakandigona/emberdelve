@@ -25,7 +25,10 @@ import '../data/characters.dart';
 import '../data/enemies.dart';
 import '../data/epithets.dart';
 import '../game/controller.dart';
+import '../game/daily_share.dart' show runSummaryShareText;
 import '../game/delve_code.dart';
+import '../l10n/strings.dart';
+import 'build_identity.dart';
 import '../game/obituary.dart' show epitaphLine;
 import '../game/run_trace.dart';
 import '../sim/run_layer.dart' show bossForSeed;
@@ -74,6 +77,10 @@ class DelverCardFacts {
   /// the card keeps the delve's light. Portraiture, not history, exactly
   /// like [dyeId]: vistas were never banked per run.
   final String vistaId;
+  final int floor;
+  final int floors;
+  final String buildSummary;
+  final String dailyDate;
   const DelverCardFacts({
     required this.won,
     required this.delverName,
@@ -90,6 +97,10 @@ class DelverCardFacts {
     this.epitaph = '',
     this.fightsKnown = true,
     this.vistaId = defaultVista,
+    this.floor = 0,
+    this.floors = 0,
+    this.buildSummary = '',
+    this.dailyDate = '',
   });
 
   /// v0.56.0 Card from the Ledger: facts from a REMEMBERED run record
@@ -143,6 +154,8 @@ class DelverCardFacts {
       fightsWon: fights is num ? fights.toInt() : 0,
       fightsKnown: fights is num,
       seed: seed,
+      floor: int.tryParse('${r['floor'] ?? 0}') ?? 0,
+      floors: int.tryParse('${r['floors'] ?? 0}') ?? 0,
       delveCode:
           encodeDelveCode(
             seed: seed,
@@ -169,7 +182,12 @@ class DelverCardFacts {
   static DelverCardFacts fromController(GameController c) {
     final st = c.state!;
     final run = st['run'] as Map;
+    final player = st['player'] as Map?;
+    final pool =
+        (player?['dice'] as List?)?.whereType<String>().toList() ?? const [];
+    final idInfo = buildIdentity(pool, run: run);
     final charId = run['character'] as String? ?? defaultCharacter;
+    final totalFloors = (st['map'] as Map?)?['layers'] as int? ?? 0;
     return DelverCardFacts(
       won: st['phase'] == 'run_won',
       delverName: c.meta.nameFor(charId),
@@ -193,6 +211,10 @@ class DelverCardFacts {
           ) ??
           '',
       epitaph: c.delveEpitaphLine ?? '',
+      floor: c.floorReached,
+      floors: totalFloors,
+      buildSummary: '${idInfo.name} · ${pool.length} dice',
+      dailyDate: c.dailyDate ?? '',
     );
   }
 
@@ -482,8 +504,10 @@ Future<void> showDelverCardSheet(
               ),
             ),
             const SizedBox(height: Space.l),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: Space.s,
+              runSpacing: Space.s,
               children: [
                 EmberButton(
                   'Close',
@@ -491,7 +515,34 @@ Future<void> showDelverCardSheet(
                   key: const ValueKey('card-close'),
                   onTap: () => Navigator.of(sheetCtx).pop(),
                 ),
-                const SizedBox(width: Space.m),
+                EmberButton(
+                  'Copy text summary',
+                  dense: true,
+                  icon: Icons.copy,
+                  key: const ValueKey('card-copy-text'),
+                  onTap: () async {
+                    final lang =
+                        Localizations.maybeLocaleOf(sheetCtx)?.languageCode ??
+                        'en';
+                    final txt = runSummaryShareText(
+                      won: f.won,
+                      delverName: f.delverName,
+                      modeLine: f.modeLine,
+                      floor: f.floor,
+                      floors: f.floors,
+                      embers: f.embers,
+                      fightsWon: f.fightsWon,
+                      seed: f.seed,
+                      delveCode: f.delveCode,
+                      traceGridText: f.traceGridText,
+                      buildSummary: f.buildSummary,
+                      dailyDate: f.dailyDate,
+                      languageCode: lang,
+                    );
+                    await Clipboard.setData(ClipboardData(text: txt));
+                    c.announce(translated('Run summary copied', lang));
+                  },
+                ),
                 EmberButton(
                   'Share',
                   dense: true,

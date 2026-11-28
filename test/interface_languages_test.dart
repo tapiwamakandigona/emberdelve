@@ -62,7 +62,7 @@ void main() {
     () {
       final keys = interfaceCatalog['fr']!.keys.toSet();
       expect(keys.length, greaterThanOrEqualTo(90));
-      for (final lang in ['fr', 'es', 'pt']) {
+      for (final lang in ['fr', 'es', 'pt', 'ko']) {
         expect(interfaceCatalog[lang]!.keys.toSet(), keys);
         for (final entry in interfaceCatalog[lang]!.entries) {
           Set<String> fields(String s) =>
@@ -120,7 +120,7 @@ void main() {
     },
   );
 
-  for (final lang in ['fr', 'es', 'pt']) {
+  for (final lang in ['fr', 'es', 'pt', 'ko']) {
     testWidgets('$lang title and core actions fit 320px at 1.3x text', (
       tester,
     ) async {

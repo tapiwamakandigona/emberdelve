@@ -192,7 +192,9 @@ extension _CombatStageBand on _CombatScreenState {
                             // C2-02: on the run-ending kill the delver rises
                             // and leans back — a 300 ms raised-weapon pose
                             // (a still lift under reduced motion).
-                            return TweenAnimationBuilder<double>(
+                            final heroBlock = (player['block'] as int?) ?? 0;
+                            final heroCharged = _weaponCharge >= 0.45;
+                            final heroWidget = TweenAnimationBuilder<double>(
                               tween: Tween(end: _victoryBeat ? 1.0 : 0.0),
                               duration: Motion.instance.reduced
                                   ? Duration.zero
@@ -287,6 +289,60 @@ extension _CombatStageBand on _CombatScreenState {
                                       ),
                               ),
                             );
+                            if (heroBlock <= 0 && !heroCharged) {
+                              return heroWidget;
+                            }
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              alignment: Alignment.bottomCenter,
+                              children: [
+                                if (heroCharged)
+                                  Positioned(
+                                    bottom: -8,
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        key: const ValueKey('hero-charge-halo'),
+                                        width: heroH * 1.05,
+                                        height: heroH * 0.26,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.all(
+                                            Radius.elliptical(heroH, 26),
+                                          ),
+                                          gradient: RadialGradient(
+                                            colors: [
+                                              EmberColors.ember.withValues(
+                                                alpha: 0.34 * _weaponCharge,
+                                              ),
+                                              EmberColors.ember.withValues(
+                                                alpha: 0.0,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                heroWidget,
+                                if (heroBlock > 0)
+                                  Positioned(
+                                    right: -14,
+                                    bottom: 2,
+                                    width: heroH * 0.42,
+                                    height: heroH * 0.88,
+                                    child: IgnorePointer(
+                                      child: CustomPaint(
+                                        key: const ValueKey('hero-ward-arc'),
+                                        painter: _HeroWardArcPainter(
+                                          strength: (heroBlock / 12.0).clamp(
+                                            0.35,
+                                            1.0,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
                           },
                         ),
                       ),
@@ -316,7 +372,7 @@ extension _CombatStageBand on _CombatScreenState {
                                     _enemyDying &&
                                     !Motion.instance.reduced &&
                                     SpriteAshfall.ready(enemyId);
-                                return _combatant(
+                                final foeWidget = _combatant(
                                   sprite: ashfall
                                       ? SpriteAshfall(
                                           enemyId,
@@ -419,6 +475,54 @@ extension _CombatStageBand on _CombatScreenState {
                                   jolt: _enemyJolt,
                                   recover: _CombatScreenState._pace(200),
                                 );
+                                if (!big || _enemyDying) return foeWidget;
+                                final isBoss = enemy['boss'] == true;
+                                return Stack(
+                                  clipBehavior: Clip.none,
+                                  alignment: Alignment.bottomCenter,
+                                  children: [
+                                    Positioned(
+                                      bottom: -10,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          key: const ValueKey(
+                                            'boss-menace-halo',
+                                          ),
+                                          width: enemyH * 1.12,
+                                          height: enemyH * 0.24,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.all(
+                                              Radius.elliptical(enemyH, 28),
+                                            ),
+                                            border: Border.all(
+                                              color:
+                                                  (isBoss
+                                                          ? EmberColors.kindBoss
+                                                          : EmberColors
+                                                                .kindElite)
+                                                      .withValues(alpha: 0.42),
+                                              width: 1.4,
+                                            ),
+                                            gradient: RadialGradient(
+                                              colors: [
+                                                (isBoss
+                                                        ? EmberColors.kindBoss
+                                                        : EmberColors.kindElite)
+                                                    .withValues(
+                                                      alpha: isBoss
+                                                          ? 0.28
+                                                          : 0.18,
+                                                    ),
+                                                Colors.transparent,
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    foeWidget,
+                                  ],
+                                );
                               },
                             ),
                           ),
@@ -466,9 +570,21 @@ extension _CombatStageBand on _CombatScreenState {
                               },
                               child: KeyedSubtree(
                                 key: TourAnchors.of(TourBeats.intent),
-                                child: _IntentBadge(
-                                  intent,
-                                  onLongPress: () => _explainIntent(intent),
+                                child: ListenableBuilder(
+                                  listenable: _vitalsBand,
+                                  builder: (context, _) {
+                                    final pMap = _shownPlayer(
+                                      widget.c.state?['player'] as Map? ??
+                                          const {},
+                                    );
+                                    final pBlock =
+                                        (pMap['block'] as num?)?.toInt() ?? 0;
+                                    return _IntentBadge(
+                                      intent,
+                                      playerBlock: pBlock,
+                                      onLongPress: () => _explainIntent(intent),
+                                    );
+                                  },
                                 ),
                               ),
                             ),
@@ -521,6 +637,97 @@ extension _CombatStageBand on _CombatScreenState {
                   ],
                 ),
               ),
+              // v0.188.0 ELI5 First-Run Guided Coach: zero-layout-height floating
+              // pill at the top of the stage so first-time players (runsPlayed == 0)
+              // get crystal-clear 1-step-at-a-time plain-English coaching with 0px
+              // column height impact at any screen size or text scale.
+              if (widget.c.meta.runsPlayed == 0)
+                Positioned(
+                  top: 4,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([_diceBand, widget.c]),
+                        builder: (context, _) {
+                          final live = _hud(context);
+                          if (live == null || _rerollMode) {
+                            return const SizedBox.shrink();
+                          }
+                          final rolled = live.rolled;
+                          final unassigned = rolled == null
+                              ? 0
+                              : [
+                                  for (var i = 1; i <= live.dice0.length; i++)
+                                    if (live.assigned['$i'] == null) i,
+                                ].length;
+                          final String coachLine;
+                          final IconData coachIcon;
+                          if (rolled == null) {
+                            coachLine =
+                                'Step 1: Tap ROLL to throw your dice!';
+                            coachIcon = Icons.casino;
+                          } else if (unassigned == 0) {
+                            coachLine =
+                                'Step 4: All dice used! Tap END TURN.';
+                            coachIcon = Icons.check_circle_outline;
+                          } else if (selected == null) {
+                            coachLine =
+                                'Step 2: Tap a bright die to pick it!';
+                            coachIcon = Icons.touch_app;
+                          } else {
+                            coachLine =
+                                'Step 3: Tap ATTACK or BLOCK below!';
+                            coachIcon = Icons.bolt;
+                          }
+                          return Center(
+                            child: Container(
+                              key: const ValueKey('eli5-coach-banner'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.m,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: EmberColors.raised.withValues(
+                                  alpha: 0.94,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: EmberColors.gold.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    coachIcon,
+                                    size: 13,
+                                    color: EmberColors.gold,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      coachLine,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: EmberText.micro.copyWith(
+                                        color: EmberColors.textPrimary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
               // LFP-2a: assignment preview — floats at the stage floor
               // between the combatants (no layout height, no button-label
               // change, so the play harness and height budgets are safe).
@@ -707,9 +914,18 @@ extension _CombatStageBand on _CombatScreenState {
                                   _fxUpdate(() => _fx.remove(fx));
                                 },
                               ),
-                              _ => ImpactSlash(
-                                key: ValueKey('fx-${fx.id}'),
-                                claws: fx.kind == _FxKind.claws,
+                              _ => Stack(
+                                fit: StackFit.expand,
+                                clipBehavior: Clip.none,
+                                children: [
+                                  ImpactShockwave(
+                                    key: ValueKey('shock-${fx.id}'),
+                                    color: fx.color,
+                                    facing: fx.onPlayer ? -1 : 1,
+                                  ),
+                                  ImpactSlash(
+                                    key: ValueKey('fx-${fx.id}'),
+                                    claws: fx.kind == _FxKind.claws,
                                 // C0-05: the rake on the delver is gone
                                 // within ~130 ms instead of hanging through
                                 // the whole hit reaction.
@@ -728,9 +944,11 @@ extension _CombatStageBand on _CombatScreenState {
                                 shape: fx.shape,
                                 facing: fx.onPlayer ? -1 : 1,
                                 color: fx.color,
-                                onDone: () {
-                                  _fxUpdate(() => _fx.remove(fx));
-                                },
+                                    onDone: () {
+                                      _fxUpdate(() => _fx.remove(fx));
+                                    },
+                                  ),
+                                ],
                               ),
                             },
                           ),
@@ -1361,29 +1579,114 @@ class _CombatDioramaPainter extends CustomPainter {
       canvas.drawLine(Offset(inset, h * y), Offset(w - inset, h * y), seam);
     }
 
+    // Volumetric forge-light shafts descending diagonally through cavern haze.
+    final shaftColor = Color(
+      boss
+          ? 0xFFDA3D24
+          : elite
+          ? 0xFFD97B2E
+          : 0xFFF08A2C,
+    );
+    final shaft = Path()
+      ..moveTo(w * 0.22, 0)
+      ..lineTo(w * 0.44, 0)
+      ..lineTo(w * 0.68, h * 0.88)
+      ..lineTo(w * 0.34, h * 0.88)
+      ..close();
+    canvas.drawPath(
+      shaft,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            shaftColor.withValues(alpha: boss ? 0.09 : 0.055),
+            shaftColor.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h * 0.88)),
+    );
+
+    // Carved stone vaulted pillars framing the left and right cavern edges.
+    final pillarPaint = Paint()..color = const Color(0xFF120C1A).withValues(alpha: 0.62);
+    final pillarRim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..color = shaftColor.withValues(alpha: 0.18);
+    final leftPillar = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.10, 0)
+      ..quadraticBezierTo(w * 0.06, h * 0.28, w * 0.08, horizon)
+      ..lineTo(0, horizon)
+      ..close();
+    final rightPillar = Path()
+      ..moveTo(w, 0)
+      ..lineTo(w * 0.90, 0)
+      ..quadraticBezierTo(w * 0.94, h * 0.28, w * 0.92, horizon)
+      ..lineTo(w, horizon)
+      ..close();
+    canvas.drawPath(leftPillar, pillarPaint);
+    canvas.drawPath(rightPillar, pillarPaint);
+    canvas.drawPath(leftPillar, pillarRim);
+    canvas.drawPath(rightPillar, pillarRim);
+
+    // Branching glowing magma fissures etched beneath the arena flagstones.
+    final fissureGlow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = boss ? 1.8 : 1.3
+      ..color = shaftColor.withValues(alpha: boss ? 0.28 : 0.19);
+    final fissure = Path()
+      ..moveTo(w * 0.18, h * 0.86)
+      ..lineTo(w * 0.34, h * 0.81)
+      ..lineTo(w * 0.49, h * 0.89)
+      ..lineTo(w * 0.67, h * 0.82)
+      ..lineTo(w * 0.83, h * 0.87);
+    canvas.drawPath(fissure, fissureGlow);
+
     // A low ember pool anchors the duel. RadialGradient is direct paint (no
     // offscreen layer); alpha is deliberately restrained for text contrast.
     final emberPool = Rect.fromCenter(
       center: Offset(w * 0.5, h * 0.91),
-      width: w * (boss ? 0.82 : 0.68),
-      height: h * 0.18,
+      width: w * (boss ? 0.86 : 0.72),
+      height: h * 0.20,
     );
     canvas.drawOval(
       emberPool,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            Color(
-              boss
-                  ? 0xFFDA3D24
-                  : elite
-                  ? 0xFFC95B28
-                  : 0xFFF08A2C,
-            ).withValues(alpha: boss ? 0.19 : 0.13),
+            shaftColor.withValues(alpha: boss ? 0.24 : 0.15),
             const Color(0x00F08A2C),
           ],
         ).createShader(emberPool),
     );
+
+    // Boss & Elite Arcane Floor Sigil Ring etched on the cavern floor.
+    if (boss || elite) {
+      final sigilRect = Rect.fromCenter(
+        center: Offset(w * 0.5, h * 0.89),
+        width: w * (boss ? 0.66 : 0.54),
+        height: h * 0.13,
+      );
+      final sigilPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = boss ? 1.3 : 1.0
+        ..color = shaftColor.withValues(alpha: boss ? 0.36 : 0.24);
+      canvas.drawOval(sigilRect, sigilPaint);
+      canvas.drawOval(sigilRect.deflate(6), sigilPaint);
+      for (var i = 0; i < 8; i++) {
+        final a = i * math.pi / 4;
+        final rx = sigilRect.width * 0.5;
+        final ry = sigilRect.height * 0.5;
+        final cx = sigilRect.center.dx;
+        final cy = sigilRect.center.dy;
+        canvas.drawLine(
+          Offset(cx + math.cos(a) * rx * 0.80, cy + math.sin(a) * ry * 0.80),
+          Offset(cx + math.cos(a) * rx * 1.04, cy + math.sin(a) * ry * 1.04),
+          sigilPaint,
+        );
+      }
+    }
 
     // Foreground silhouettes create a camera plane without consuming sprite
     // or texture memory.
@@ -1417,3 +1720,61 @@ CustomPainter debugCombatDioramaPainter({
   bool boss = false,
   bool elite = false,
 }) => _CombatDioramaPainter(boss: boss, elite: elite);
+
+
+/// Subtle runic shield crescent painted beside the delver whenever active
+/// block > 0, so defense is physically visible on the stage.
+class _HeroWardArcPainter extends CustomPainter {
+  final double strength;
+  const _HeroWardArcPainter({required this.strength});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(
+      -size.width * 0.65,
+      size.height * 0.08,
+      size.width * 1.55,
+      size.height * 0.84,
+    );
+    // Outer translucent runic ward aura.
+    canvas.drawArc(
+      rect,
+      -math.pi * 0.36,
+      math.pi * 0.72,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 5.5
+        ..color = EmberColors.block.withValues(alpha: 0.22 * strength),
+    );
+    // Crisp inner ward rim.
+    canvas.drawArc(
+      rect,
+      -math.pi * 0.34,
+      math.pi * 0.68,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.0
+        ..color = EmberColors.block.withValues(alpha: 0.78 * strength),
+    );
+    // Bright specular highlight core.
+    canvas.drawArc(
+      rect.deflate(2.0),
+      -math.pi * 0.16,
+      math.pi * 0.32,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 1.1
+        ..color = Colors.white.withValues(alpha: 0.55 * strength),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroWardArcPainter old) =>
+      old.strength != strength;
+}

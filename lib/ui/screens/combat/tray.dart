@@ -31,6 +31,101 @@ extension _CombatTrayBand on _CombatScreenState {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (rolled != null && !h.compact)
+                Builder(
+                  builder: (context) {
+                    final combos = detectCombos(rolled);
+                    if (combos.pairs.isEmpty &&
+                        !combos.hasTriple &&
+                        !combos.hasStraight) {
+                      return const SizedBox.shrink();
+                    }
+                    final badges = <({String label, IconData icon, Color color})>[
+                      if (combos.pairs.isNotEmpty)
+                        (
+                          label: tr(
+                            context,
+                            'PAIR +{bonus}',
+                            args: {'bonus': combos.pairs.length * 2},
+                          ),
+                          icon: Icons.auto_awesome,
+                          color: EmberColors.gold,
+                        ),
+                      if (combos.hasTriple)
+                        (
+                          label: tr(context, 'TRIPLE · BURN'),
+                          icon: Icons.local_fire_department,
+                          color: EmberColors.ember,
+                        ),
+                      if (combos.hasStraight)
+                        (
+                          label: tr(context, 'STRAIGHT · FREE REROLL'),
+                          icon: Icons.bolt,
+                          color: EmberColors.success,
+                        ),
+                    ];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: Space.xs),
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey('synergy-pop-$_rollGen-${badges.length}'),
+                        tween: Tween(begin: Motion.instance.reduced ? 1.0 : 0.82, end: 1.0),
+                        duration: Motion.instance.reduced
+                            ? Duration.zero
+                            : const Duration(milliseconds: 240),
+                        curve: Curves.easeOutBack,
+                        builder: (context, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: Wrap(
+                          key: const ValueKey('tray-synergy-banner'),
+                          alignment: WrapAlignment.center,
+                          spacing: Space.xs,
+                          runSpacing: Space.xs,
+                          children: [
+                            for (final b in badges)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: Space.s,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      b.color.withValues(alpha: 0.24),
+                                      b.color.withValues(alpha: 0.10),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: b.color.withValues(alpha: 0.85),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: b.color.withValues(alpha: 0.26),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(b.icon, size: 11, color: b.color),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      b.label,
+                                      style: EmberText.micro.copyWith(
+                                        color: b.color,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: trayViewH),
                 child: SingleChildScrollView(

@@ -131,7 +131,8 @@ class _StatusChip extends StatelessWidget {
 class _IntentBadge extends StatelessWidget {
   final Map intent;
   final VoidCallback? onLongPress;
-  const _IntentBadge(this.intent, {this.onLongPress});
+  final int playerBlock;
+  const _IntentBadge(this.intent, {this.onLongPress, this.playerBlock = 0});
   @override
   Widget build(BuildContext context) {
     final kind = intent['kind'];
@@ -156,6 +157,12 @@ class _IntentBadge extends StatelessWidget {
         (Icons.sync_alt, EmberColors.kindElite, '${intent['amount']}'),
       if (kind == 'stagger') (Icons.hourglass_empty, EmberColors.textDim, '—'),
     ];
+    final incomingDmg =
+        (kind == 'attack' || kind == 'attack_block' || kind == 'charge')
+        ? ((intent['amount'] as num?)?.toInt() ?? 0)
+        : 0;
+    final showNet = incomingDmg > 0 && playerBlock > 0;
+    final netDmg = (incomingDmg - playerBlock).clamp(0, incomingDmg);
     final border = kind == 'attack_block' || kind == 'counter'
         ? EmberColors.kindElite
         : kind == 'block'
@@ -193,16 +200,37 @@ class _IntentBadge extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: border),
           ),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (i, part) in parts.indexed) ...[
-                if (i > 0) const SizedBox(width: Space.m),
-                Icon(part.$1, size: 18, color: part.$2),
-                const SizedBox(width: Space.xs),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, part) in parts.indexed) ...[
+                    if (i > 0) const SizedBox(width: Space.m),
+                    Icon(part.$1, size: 18, color: part.$2),
+                    const SizedBox(width: Space.xs),
+                    Text(
+                      part.$3,
+                      style: EmberText.value.copyWith(
+                        fontSize: 18,
+                        color: part.$2,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (showNet) ...[
+                const SizedBox(height: 2),
                 Text(
-                  part.$3,
-                  style: EmberText.value.copyWith(fontSize: 18, color: part.$2),
+                  netDmg == 0
+                      ? tr(context, 'Blocked!')
+                      : tr(context, '{net} net dmg', args: {'net': netDmg}),
+                  key: const ValueKey('intent-net-damage'),
+                  style: EmberText.micro.copyWith(
+                    color: netDmg == 0 ? EmberColors.success : EmberColors.gold,
+                    fontSize: 10,
+                  ),
                 ),
               ],
             ],

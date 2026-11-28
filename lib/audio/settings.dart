@@ -59,7 +59,7 @@ class AudioSettings {
         ? j['reduceMotion'] as String
         : 'system',
     bloodEffects: j['bloodEffects'] is bool ? j['bloodEffects'] as bool : true,
-    language: const {'system', 'en', 'fr', 'es', 'pt'}.contains(j['language'])
+    language: const {'system', 'en', 'fr', 'es', 'pt', 'ko'}.contains(j['language'])
         ? j['language'] as String
         : 'system',
   );
