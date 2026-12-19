@@ -1,14 +1,18 @@
 // test/named_lock_test.dart — v0.180.0 "The Named Lock" (R5 stage D).
 //
 // Pins: a profile without the Forge sees one dim line under the difficulty
-// segments naming what the HARD lock holds; a Forge owner never does; the
-// line is copy only (no button, no sheet opened by it).
+// segments naming what the HARD lock holds; a Forge owner never does.
+// The Open Door (2026-12) changed one pin on purpose: the line used to be
+// copy only (a tap opened nothing); it now opens the Forge sheet it names —
+// still no popup, no price, nothing without a tap. test/open_door_test.dart
+// pins the new door and its telemetry.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emberdelve/data/news.dart';
 import 'package:emberdelve/game/controller.dart';
 import 'package:emberdelve/game/tips.dart';
 import 'package:emberdelve/game/tour.dart';
+import 'package:emberdelve/ui/forge_sheet.dart';
 import 'package:emberdelve/ui/screens.dart';
 import 'package:emberdelve/ui/theme.dart';
 
@@ -48,9 +52,14 @@ void main() {
       find.text('The Ember Forge opens HARD and Ascension.'),
       findsOneWidget,
     );
-    // Copy, not a control: tapping the line opens nothing.
+    // The Open Door: tapping the line opens the Forge sheet it names.
     await tester.tap(hint);
-    await pumpFor(tester, 400);
+    await pumpFor(tester, 600);
+    expect(find.byType(ForgeSheet), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('forge-not-now')));
+    await tester.tap(find.byKey(const ValueKey('forge-not-now')));
+    await pumpFor(tester, 600);
+    expect(find.byType(ForgeSheet), findsNothing);
     expect(find.byKey(const ValueKey('forge-hint')), findsOneWidget);
 
     // A Forge owner never sees it.

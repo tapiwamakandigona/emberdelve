@@ -187,7 +187,7 @@ class TitleScreen extends StatelessWidget {
                                           );
                                           Navigator.of(context).push(
                                             emberRoute(
-                                              (_) => const SettingsScreen(),
+                                              (_) => SettingsScreen(controller: c),
                                             ),
                                           );
                                         },
@@ -643,7 +643,7 @@ class TitleScreen extends StatelessWidget {
                                         UpdateService.instance.dismissNotice();
                                         Navigator.of(context).push(
                                           emberRoute(
-                                            (_) => const SettingsScreen(),
+                                            (_) => SettingsScreen(controller: c),
                                           ),
                                         );
                                       },
@@ -1052,7 +1052,11 @@ class _DifficultySelector extends StatelessWidget {
                       // tap on the locked segment opens the sheet instead of
                       // silently failing — the lock icon says why.
                       if (!canSelectDifficulty(c.meta, id)) {
-                        showForgeSheet(context, c);
+                        showForgeSheet(
+                          context,
+                          c,
+                          source: ForgeSource.titleHard,
+                        );
                         return;
                       }
                       AudioService.instance?.playSfx('ui_tap');
@@ -1117,26 +1121,53 @@ class _DifficultySelector extends StatelessWidget {
         // learn what it held was to tap it. One dim line names it. Copy, not
         // a popup; gone the moment the Forge is open. No price here — the
         // sheet quotes the store's live figure.
+        // The Open Door (2026-12): the line that names the Forge now opens
+        // it. Read-then-tap used to land on dead text — the only door was
+        // the small HARD segment above it. Still no popup, no price, no
+        // timer: the player taps, or nothing happens. The chevron says it is
+        // a door; the tap area stays inside the line's own height.
         if (!canSelectDifficulty(c.meta, 'hard'))
-          Padding(
-            key: const ValueKey('forge-hint'),
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 2, right: 3),
-                  child: Icon(Icons.lock, size: 10, color: EmberColors.textDim),
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              key: const ValueKey('forge-hint'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () =>
+                  showForgeSheet(context, c, source: ForgeSource.titleHint),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2, right: 3),
+                      child: Icon(
+                        Icons.lock,
+                        size: 10,
+                        color: EmberColors.textDim,
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        tr(context, 'The Ember Forge opens HARD and Ascension.'),
+                        textAlign: TextAlign.center,
+                        style: EmberText.micro.copyWith(
+                          color: EmberColors.textDim,
+                        ),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1, left: 1),
+                      child: Icon(
+                        Icons.chevron_right,
+                        size: 13,
+                        color: EmberColors.ember,
+                      ),
+                    ),
+                  ],
                 ),
-                Flexible(
-                  child: Text(
-                    tr(context, 'The Ember Forge opens HARD and Ascension.'),
-                    textAlign: TextAlign.center,
-                    style: EmberText.micro.copyWith(color: EmberColors.textDim),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
       ],

@@ -4,6 +4,7 @@
 // with a damage ghost trail, and panels light warm-from-below.
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import '../audio/audio_service.dart';
 import '../l10n/strings.dart';
 import '../data/dice.dart';
@@ -1691,6 +1692,18 @@ class _ScrollComfortState extends State<ScrollComfort> {
     final above = m.extentBefore > 2;
     final below = m.extentAfter > 2;
     if (above != _above || below != _below) {
+      // A scroll can start INSIDE layout: when the content shrinks under a
+      // scrolled position, the viewport's applyContentDimensions sends the
+      // position ballistic and the start notification lands here mid-frame.
+      // setState then would rebuild during layout (a debug assertion, a
+      // one-frame lag in release). Defer to after the frame in that case.
+      if (SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _read(m);
+        });
+        return false;
+      }
       setState(() {
         _above = above;
         _below = below;

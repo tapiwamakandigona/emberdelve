@@ -775,6 +775,7 @@ class SummaryScreen extends StatelessWidget {
                                                   onTap: () => showForgeSheet(
                                                     context,
                                                     c,
+                                                    source: ForgeSource.victory,
                                                   ),
                                                 ),
                                               ],

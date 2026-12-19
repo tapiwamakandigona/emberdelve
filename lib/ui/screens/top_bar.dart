@@ -165,7 +165,7 @@ void showPauseMenu(BuildContext context, GameController c) {
                   Navigator.of(ctx).pop();
                   Navigator.of(
                     context,
-                  ).push(emberRoute((_) => const SettingsScreen()));
+                  ).push(emberRoute((_) => SettingsScreen(controller: c)));
                 },
               ),
             ),

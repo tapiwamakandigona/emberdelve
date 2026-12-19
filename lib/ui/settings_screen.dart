@@ -6,6 +6,7 @@ import '../game/tour.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../audio/audio_service.dart';
 import '../audio/settings.dart';
+import '../game/controller.dart';
 import '../meta/play_games_service.dart';
 import '../meta/reminder_service.dart';
 import '../meta/cloud_merge.dart';
@@ -16,6 +17,7 @@ import '../meta/unlock_codes.dart';
 import '../meta/update_service.dart';
 import '../telemetry/telemetry_service.dart';
 import 'credits_screen.dart';
+import 'forge_sheet.dart';
 import 'news_screen.dart';
 import 'haptics.dart';
 import 'more_games.dart';
@@ -28,7 +30,11 @@ import 'language_picker.dart';
 import '../l10n/strings.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  /// The game, when Settings is opened from it. Needed only to open the
+  /// Ember Forge sheet from the Forge row (The Open Door, 2026-12); without
+  /// it the row offers Restore alone, exactly as before.
+  final GameController? controller;
+  const SettingsScreen({super.key, this.controller});
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -801,7 +807,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     builder: (context, _) {
                       final store = StoreService.instance!;
                       final owned = store.state == ForgeStoreState.owned;
-                      return Panel(
+                      final row = Panel(
                         child: Row(
                           children: [
                             Icon(
@@ -832,6 +838,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                           ],
                         ),
+                      );
+                      // The Open Door (2026-12): the Forge row offered only
+                      // Restore, so a player who came here to support the
+                      // game found no way to. One quiet button opens the
+                      // same sheet as the HARD lock — no price, no badge.
+                      final c = widget.controller;
+                      if (owned || c == null) return row;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          row,
+                          const SizedBox(height: Space.s),
+                          EmberButton(
+                            'See what the Forge opens',
+                            key: const ValueKey('settings-forge-open'),
+                            ghost: true,
+                            dense: true,
+                            icon: Icons.local_fire_department,
+                            onTap: () => showForgeSheet(
+                              context,
+                              c,
+                              source: ForgeSource.settings,
+                            ),
+                          ),
+                        ],
                       );
                     },
                   )
