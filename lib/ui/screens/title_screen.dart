@@ -133,7 +133,7 @@ class TitleScreen extends StatelessWidget {
                                           );
                                           Navigator.of(context).push(
                                             emberRoute(
-                                              (_) => TavernHubScreen(c),
+                                              (_) => TavernHubScreen(c, initialTab: 2),
                                             ),
                                           );
                                         },

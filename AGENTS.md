@@ -5,8 +5,10 @@ Adapted from canonical subagent-toolkit v3.0.1 templates/AGENTS.md.
 ## Project
 
 Emberdelve is a portrait, offline-first Android dice roguelite.
-Stack: Flutter 3.44.9 / Dart 3.12.2. Shipping branch: legacy/dice-builder.
-Main is the frozen former platformer; do not develop there.
+Stack: Flutter 3.44.9 / Dart 3.12.2. Shipping branch: main.
+The dice roguelite returned to main on 2026-11-28 (e6f0951).
+Signed Android CI builds run on main pushes or manual dispatches.
+legacy/dice-builder is a historical divergent lane, not the automatic release lane.
 
 ## Commands
 

@@ -50,3 +50,19 @@ archive. Never edit archived entries; append new ones here.
   tool/open_door_visual_test.dart.
 - No version bump, no release, no Play call.
 
+
+
+## 2026-12-19 — next Play candidate: shipping lane and six-route journey
+
+- VERIFIED from CI and v0.188.0 release target: main is the signed automatic
+  Android build lane; old AGENTS shipping guidance was stale since e6f0951.
+- Ported #129's verified Forge doors to main, without changing billing,
+  product ID, entitlement, or price. No new Play products are needed.
+- Added three seeded routes in a presentation/content catalog; original
+  route IDs and sealed simulation remain unchanged. Controller reward
+  lookup now uses the complete catalog. Rewards retain the existing
+  every-clear policy, now explained next to honest saved-clear progress.
+- Title Tavern door opens the Crucible tab first; cards wrap their headers
+  instead of squeezing titles beside badges on narrow phones.
+- Verification pending exact-head CI. Physical phone, purchase/restore,
+  Play upload and Apple signing remain explicitly unverified/not performed.

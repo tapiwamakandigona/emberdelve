@@ -31,7 +31,7 @@ import '../meta/review_service.dart';
 import '../meta/unlock_codes.dart';
 import '../meta/rank.dart';
 import '../sim/bounties.dart';
-import '../sim/crucible_levels.dart';
+import '../data/crucible_catalog.dart';
 import '../sim/daily.dart';
 import '../sim/hashing.dart';
 import '../sim/run_layer.dart' show bossForSeed;

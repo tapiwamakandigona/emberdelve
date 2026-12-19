@@ -1,11 +1,11 @@
 // lib/ui/screens/tavern_hub_screen.dart — Tavern & Crucible Sub-Games + Bonus Levels.
 // Features two playable mini-games (Cinder Roll push-your-luck dice duel &
-// Anvil Strike blacksmith timing bar) plus 3 curated Bonus Crucible Levels.
+// Anvil Strike blacksmith timing bar) plus six curated seeded Crucible routes.
 import 'package:flutter/material.dart';
 
 import '../../audio/audio_service.dart';
 import '../../game/controller.dart';
-import '../../sim/crucible_levels.dart';
+import '../../data/crucible_catalog.dart';
 import '../../sim/minigames.dart';
 import '../fx.dart';
 import '../haptics.dart';
@@ -492,8 +492,40 @@ class _TavernHubScreenState extends State<TavernHubScreen>
 
   Widget _buildCrucibleLevelsTab() {
     final cleared = widget.c.meta.clearedCrucibles;
+    final completed = crucibleLevels.where((level) => cleared.contains(level.id)).length;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Panel(
+          padding: const EdgeInsets.all(Space.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Your Crucible journey', style: EmberText.h2),
+              const SizedBox(height: Space.s),
+              Text(
+                '$completed / ${crucibleLevels.length} routes cleared',
+                key: const ValueKey('crucible-progress'),
+                style: EmberText.body,
+              ),
+              const SizedBox(height: Space.s),
+              LinearProgressIndicator(
+                value: completed / crucibleLevels.length,
+                color: EmberColors.ember,
+                backgroundColor: EmberColors.line,
+                semanticsLabel: 'Crucible routes cleared',
+                semanticsValue: '$completed of ${crucibleLevels.length}',
+              ),
+              const SizedBox(height: Space.s),
+              Text(
+                'Fixed routes, no expiry. Try a different delver on replays. '
+                'Bonus Embers are earned on every clear.',
+                style: EmberText.micro,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.m),
         for (final lvl in crucibleLevels) ...[
           Panel(
             key: ValueKey('crucible-${lvl.id}'),
@@ -501,7 +533,10 @@ class _TavernHubScreenState extends State<TavernHubScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Icon(
                       cleared.contains(lvl.id)
@@ -513,7 +548,7 @@ class _TavernHubScreenState extends State<TavernHubScreen>
                       size: 20,
                     ),
                     const SizedBox(width: Space.s),
-                    Expanded(child: Text(lvl.name, style: EmberText.h2)),
+                    Text(lvl.name, style: EmberText.h2),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: Space.s,
