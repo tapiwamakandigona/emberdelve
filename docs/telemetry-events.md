@@ -22,6 +22,8 @@ this table first.
 | `app_open` | Every app start, after `initTelemetry()` (`lib/main.dart`) | — | Complements FA's automatic `session_start`; ours is consent-gated like everything else. |
 | `run_started` | `GameController.startRun` — every run incl. Daily Delve | `character`, `ascension`, `difficulty`, `daily` (true/false) | |
 | `run_ended` | `GameController._bankRun` (won/lost) or `abandonRun` (abandoned) | `result` (won/lost/abandoned), `character`, `floor`, `embers` | The funnel core: outcome + progress per run. |
+| `forge_sheet_opened` | `showForgeSheet` (`lib/ui/forge_sheet.dart`) — every opening of the Ember Forge sheet | `source` (title_hard / title_hint / character_ascension / victory / settings / other), `store_state` (unknown / unavailable / ready / pending / owned) | Answers "who reaches the offer, from where, and did they meet a buy button" (`ready` is the only state with one). Added 2026-12 (The Open Door). |
+| `forge_buy_tapped` | Forge sheet's buy button tap, before `StoreService.buy()` | `source` (as above) | A tap, not a sale: Play Console orders stay the record of purchases. |
 | `settings_changed` | Settings screen — analytics toggle | `setting` (analytics_consent), `value` (stringified) | An `analytics_consent: true` flip may not arrive (collection was off when logged); `false` flips do. |
 
 ## Consent & persistence

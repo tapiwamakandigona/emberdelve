@@ -22,3 +22,31 @@ archive. Never edit archived entries; append new ones here.
 - Deferred minor review findings for the next pass:
   `test/victory_moment_test.dart:253` (silent skip when the hero keys are
   missing) and `heroEnvelope` measured on the kindler only.
+
+## 2026-12-19 — The Open Door: the Ember Forge is one tap from the title and Settings
+
+- Why: Play Console (owner-relayed, 2026-12-18): 70 installs in 28 days,
+  0 buyers, no sale since 25 Oct. Play production is 0.188.0 (listing
+  "Updated on Nov 28, 2026", read 2026-12-19). The store/entitlement code,
+  billing deps and Android config are byte-identical since v0.184.0, the
+  build line that made the earlier sales; the v0.188.0 APK carries
+  `com.android.vending.BILLING`, Billing 8.0.0 classes and the
+  `ember_forge_unlock` id. What the code shows instead: the only offer a
+  player is *shown* needs a won run; before that the doors were the small
+  HARD segment and the Ascension note on the delver page. The title's named
+  lock line named the Forge but was dead text, and Settings' Forge row had
+  only Restore.
+- Change (UI only; StoreService, forge.dart and lib/sim untouched): the
+  named-lock line opens the sheet (chevron affordance); Settings' Forge row
+  gains "See what the Forge opens" for a profile without the Forge (Settings
+  takes an optional controller; title and pause menu pass it); every opening
+  logs consent-gated `forge_sheet_opened` {source, store_state} and a buy tap
+  `forge_buy_tapped` {source}. ScrollComfort defers a fade update that
+  arrives inside layout (the new button made that race reachable on
+  Settings at 320x568 / 1.3x).
+- Pin changed on purpose: test/named_lock_test.dart asserted the line opened
+  nothing; it now asserts the line opens the sheet. New:
+  test/open_door_test.dart, test/scroll_comfort_layout_test.dart, plates
+  tool/open_door_visual_test.dart.
+- No version bump, no release, no Play call.
+

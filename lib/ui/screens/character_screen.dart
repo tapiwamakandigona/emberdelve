@@ -356,7 +356,11 @@ class _CharacterScreenState extends State<CharacterScreen> {
                         EmberButton(
                           'Open',
                           dense: true,
-                          onTap: () => showForgeSheet(context, widget.c),
+                          onTap: () => showForgeSheet(
+                            context,
+                            widget.c,
+                            source: ForgeSource.characterAscension,
+                          ),
                         ),
                       ],
                     ),
