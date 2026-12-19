@@ -1,8 +1,14 @@
 // lib/ui/forge_sheet.dart — the Ember Forge purchase sheet (spec R8, v0.4.0).
 //
 // The single place the game ever asks for money. Shown only when the player
-// taps a locked thing (HARD or the Ascension ladder, v0.6.1) or the one quiet victory
-// panel — never as a popup, never on a timer (§Ethics).
+// taps a locked thing (HARD or the Ascension ladder, v0.6.1), the named lock
+// line under the title's difficulty segments, the Forge row in Settings, or
+// the one quiet victory panel — never as a popup, never on a timer (§Ethics).
+//
+// The Open Door (2026-12): every opening names its [source] and the store
+// state the player met, and a buy tap names its source too — two
+// consent-gated events (docs/telemetry-events.md) so "did anyone see a buy
+// button?" has an answer. Purchase logic stays in StoreService, untouched.
 //
 // Copy rules: say exactly what is paid and what is free, price comes from
 // Play (localized), the close button is as big as the buy button's dignity
@@ -11,13 +17,46 @@ import 'package:flutter/material.dart';
 import '../audio/audio_service.dart';
 import '../game/controller.dart';
 import '../meta/store_service.dart';
+import '../telemetry/telemetry_service.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// Where a Forge sheet was opened from (the `source` telemetry param).
+abstract final class ForgeSource {
+  static const titleHard = 'title_hard';
+  static const titleHint = 'title_hint';
+  static const characterAscension = 'character_ascension';
+  static const victory = 'victory';
+  static const settings = 'settings';
+  static const other = 'other';
+}
+
+/// The store state the player meets when the sheet opens, as a telemetry
+/// value: `ready` is the only state with a buy button.
+String forgeStoreStateName(GameController c) {
+  final store = StoreService.instance;
+  final state =
+      store?.state ??
+      (c.meta.forgeUnlocked
+          ? ForgeStoreState.owned
+          : ForgeStoreState.unavailable);
+  return state.name;
+}
+
 /// Open the Forge sheet. Safe to call anywhere; if the entitlement is already
-/// owned the sheet celebrates instead of selling.
-Future<void> showForgeSheet(BuildContext context, GameController c) {
+/// owned the sheet celebrates instead of selling. [source] names the door
+/// (one of [ForgeSource]); it is only ever used for the consent-gated
+/// `forge_sheet_opened` / `forge_buy_tapped` events.
+Future<void> showForgeSheet(
+  BuildContext context,
+  GameController c, {
+  String source = ForgeSource.other,
+}) {
   AudioService.instance?.playSfx('ui_tap');
+  TelemetryService.instance.logEvent('forge_sheet_opened', {
+    'source': source,
+    'store_state': forgeStoreStateName(c),
+  });
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: EmberColors.bg,
@@ -26,13 +65,16 @@ Future<void> showForgeSheet(BuildContext context, GameController c) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (_) => ForgeSheet(c),
+    builder: (_) => ForgeSheet(c, source: source),
   );
 }
 
 class ForgeSheet extends StatelessWidget {
   final GameController c;
-  const ForgeSheet(this.c, {super.key});
+
+  /// Which door opened this sheet ([ForgeSource]); telemetry only.
+  final String source;
+  const ForgeSheet(this.c, {super.key, this.source = ForgeSource.other});
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +248,12 @@ class ForgeSheet extends StatelessWidget {
             key: const ValueKey('forge-buy'),
             primary: true,
             icon: Icons.local_fire_department,
-            onTap: () => store?.buy(),
+            onTap: () {
+              TelemetryService.instance.logEvent('forge_buy_tapped', {
+                'source': source,
+              });
+              store?.buy();
+            },
           ),
         ];
       case ForgeStoreState.unknown:
