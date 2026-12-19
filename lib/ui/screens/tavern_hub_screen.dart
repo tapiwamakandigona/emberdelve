@@ -501,7 +501,7 @@ class _TavernHubScreenState extends State<TavernHubScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Your Crucible journey', style: EmberText.h2),
+              const Text('Your Crucible journey', style: EmberText.h2),
               const SizedBox(height: Space.s),
               Text(
                 '$completed / ${crucibleLevels.length} routes cleared',
@@ -517,7 +517,7 @@ class _TavernHubScreenState extends State<TavernHubScreen>
                 semanticsValue: '$completed of ${crucibleLevels.length}',
               ),
               const SizedBox(height: Space.s),
-              Text(
+              const Text(
                 'Fixed routes, no expiry. Try a different delver on replays. '
                 'Bonus Embers are earned on every clear.',
                 style: EmberText.micro,
