@@ -23,10 +23,21 @@ class NewsEntryDef {
 /// The version NAME this binary ships as. Single source of truth for the
 /// news panel; MUST equal pubspec.yaml's `version:` name — pinned by
 /// test/news_test.dart so the two can never drift apart.
-const String currentAppVersion = '0.188.0';
+const String currentAppVersion = '0.189.0';
 
 /// Newest first. Backfilled to v0.13.0 — older releases predate the Post.
 const List<NewsEntryDef> newsEntries = [
+  NewsEntryDef(
+    version: '0.189.0',
+    title: 'Six Roads to the Hearth',
+    lines: [
+      'Three new routes bring the Crucible to six. Open the Tavern from '
+          'the title screen to choose your next road.',
+      'See which routes you have cleared and what you earn on a replay.',
+      'Find the Ember Forge on the title screen or in Settings.',
+      'Thanks for keeping the hearth warm, delver.',
+    ],
+  ),
   NewsEntryDef(
     version: '0.188.0',
     title: 'Shared Fire, Korean Hearth',

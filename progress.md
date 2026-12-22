@@ -66,3 +66,8 @@ archive. Never edit archived entries; append new ones here.
   instead of squeezing titles beside badges on narrow phones.
 - Verification pending exact-head CI. Physical phone, purchase/restore,
   Play upload and Apple signing remain explicitly unverified/not performed.
+
+## 2026-12-22 — Six Roads to the Hearth, 0.189.0+222
+
+- VERIFIED: a716885 passed CI 51092857109 and unsigned iOS 51092857067 after moving the route count to the progress label. Play's latest bundle was 221.
+- Updated version and Hearthside Post. Signed Android verification and Play review are separate release steps.
