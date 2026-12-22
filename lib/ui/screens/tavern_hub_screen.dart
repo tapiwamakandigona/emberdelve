@@ -513,8 +513,8 @@ class _TavernHubScreenState extends State<TavernHubScreen>
                 value: completed / crucibleLevels.length,
                 color: EmberColors.ember,
                 backgroundColor: EmberColors.line,
-                semanticsLabel: 'Crucible routes cleared',
-                semanticsValue: '$completed of ${crucibleLevels.length}',
+                semanticsLabel:
+                    'Crucible routes cleared: $completed of ${crucibleLevels.length}',
               ),
               const SizedBox(height: Space.s),
               const Text(
