@@ -1,6 +1,8 @@
 // lib/ui/screens.dart — every screen, routed by sim.phase. Screens render only
 // from controller.state() and never poke sim internals. Layout is portrait,
 // one-thumb: the primary action lives in the bottom zone on every screen.
+import '../game/battle_plan.dart';
+import '../game/reroll_chances.dart';
 import '../sim/bounties.dart';
 import 'screens/bounties_screen.dart';
 import 'screens/tavern_hub_screen.dart';
@@ -92,6 +94,8 @@ part 'screens/combat/hud.dart';
 part 'screens/combat/fx.dart';
 part 'screens/combat/badges.dart';
 part 'screens/combat/enemy_panel.dart';
+part 'screens/combat/plan.dart';
+part 'screens/combat/vista.dart';
 part 'screens/combat/stage.dart';
 part 'screens/combat/player_vitals.dart';
 part 'screens/combat/tray.dart';

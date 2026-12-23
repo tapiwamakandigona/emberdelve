@@ -140,6 +140,7 @@ class _CombatScreenState extends State<CombatScreen> {
     _diceBand = Listenable.merge([c.diceTick, _uiTick]);
   }
 
+  bool _playingPlan = false;
   int? selected; // 1-based die index
   bool _busy = false; // input lock while a choreography sequence plays
 
@@ -803,6 +804,7 @@ class _CombatScreenState extends State<CombatScreen> {
   /// first-contact moment, once ever (lib/game/tips.dart). One tip at a
   /// time; a suppressed trigger simply recurs at the next natural moment.
   void _maybeTip(List<Map<String, Object?>> events) {
+    if (!mounted || _encounterOver || encounterEnds(events)) return;
     final d = widget.c.tipDirector;
     var tip = d.onEvents(events);
     final rawIntent = (widget.c.state?['enemy'] as Map?)?['intent'];
@@ -810,8 +812,13 @@ class _CombatScreenState extends State<CombatScreen> {
         ? rawIntent.map((k, v) => MapEntry('$k', v as Object?))
         : null;
     if (tip == null && intent != null) tip = d.onIntent(intent);
+    if (tip == ContextTips.blockFades) {
+      _note('BLOCK FADES AFTER THE HIT', color: EmberColors.block, icon: Icons.shield);
+      widget.c.dismissTip();
+      return;
+    }
     if (tip != null) {
-      _ui(() {});
+      setState(() {});
       return;
     }
     _maybeSpeakBadge(intent);
@@ -881,8 +888,9 @@ class _CombatScreenState extends State<CombatScreen> {
         }
       }
     });
+    // Let the new faces and combo animation read uninterrupted. Intent
+    // advice can still fire at the next turn boundary.
     _announceCombos(events);
-    _maybeTip(events);
   }
 
   Future<void> _sleep(Duration d) => Future.delayed(d);
@@ -1597,7 +1605,14 @@ class _CombatScreenState extends State<CombatScreen> {
             key: _rootKey,
             fit: StackFit.expand,
             children: [
-              combat,
+              AnimatedBuilder(
+                animation: _uiTick,
+                child: combat,
+                builder: (_, child) => AbsorbPointer(
+                  absorbing: _playingPlan,
+                  child: child,
+                ),
+              ),
               // Assign ghosts + boss-kill flash, scoped to _fxTick: a die
               // flying to its verb no longer rebuilds the tray, the stage or
               // the action zone underneath it.

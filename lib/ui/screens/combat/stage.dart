@@ -36,6 +36,14 @@ extension _CombatStageBand on _CombatScreenState {
           // not listen to the dice tick, so a captured `rolled` would go
           // stale the moment the pool is rerolled.
           final live = _hud(context);
+          if (_rerollMode && _rerollSel.isNotEmpty) {
+            final sim = widget.c.sim;
+            if (sim == null) return null;
+            final odds = rerollChances(sim, _rerollSel);
+            if (odds == null) return 'Pick 1 or 2 dice to see odds';
+            String pct(int n) => '${(100 * n / odds.outcomes).round()}%';
+            return 'Pair ${pct(odds.pairs)}   Triple ${pct(odds.triples)}   Straight ${pct(odds.straights)}';
+          }
           if (live == null ||
               selected == null ||
               live.rolled == null ||
@@ -130,8 +138,26 @@ extension _CombatStageBand on _CombatScreenState {
                   child: IgnorePointer(
                     child: CustomPaint(
                       painter: _CombatDioramaPainter(
+                        variant: enemyId.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) % 101),
                         boss: enemy['boss'] == true,
                         elite: enemy['elite'] == true,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _uiTick,
+                      builder: (context, _, _) => TweenAnimationBuilder<double>(
+                        duration: Motion.instance.reduced
+                            ? Duration.zero
+                            : const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        tween: Tween(end: selected == null ? 0.0 : 1.0),
+                        builder: (_, value, _) => CustomPaint(painter: _Orrery(value)),
                       ),
                     ),
                   ),
@@ -766,13 +792,13 @@ extension _CombatStageBand on _CombatScreenState {
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(color: EmberColors.line),
                             ),
-                            child: Text(
+                            child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                               text,
                               style: EmberText.micro.copyWith(
                                 color: EmberColors.textPrimary,
                                 letterSpacing: 0.5,
                               ),
-                            ),
+                            )),
                           ),
                         );
                       },
@@ -1550,12 +1576,14 @@ class _BodyPose {
 class _CombatDioramaPainter extends CustomPainter {
   final bool boss;
   final bool elite;
-  const _CombatDioramaPainter({required this.boss, required this.elite});
+  final int variant;
+  const _CombatDioramaPainter({this.variant = 0, required this.boss, required this.elite});
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    _paintSunkenCity(canvas, size, variant, boss, elite);
     final horizon = h * 0.58;
     final floor = Path()
       ..moveTo(0, horizon)
@@ -1723,7 +1751,7 @@ class _CombatDioramaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CombatDioramaPainter old) =>
-      old.boss != boss || old.elite != elite;
+      old.boss != boss || old.elite != elite || old.variant != variant;
 }
 
 @visibleForTesting

@@ -1,0 +1,78 @@
+import '../sim/sim.dart';
+import '../sim/assignment.dart';
+
+typedef PlannedMove = ({int die, String action, int value});
+
+/// Only the current hand is playable. The projection never exposes a future
+/// roll, reward or enemy move. No controller, save or audio callbacks run.
+class BattlePlan {
+  BattlePlan(Sim source)
+    : initial = source.snapshot(),
+      stamp = source.stateHash() {
+    hand = Sim.restore(initial);
+    _forecast();
+  }
+  final Map<String, Object?> initial;
+  final int stamp;
+  late Sim hand;
+  final moves = <PlannedMove>[];
+  bool finished = false;
+  bool kills = false;
+  late int afterHp;
+  late int foeHp;
+  late int endFoeHp;
+  int get life => hand.player['hp'] as int;
+  int get shield => hand.player['block'] as int? ?? 0;
+  List<int> get dice => (initial['player'] as Map)['rolled'].cast<int>();
+  bool spent(int die) =>
+      (hand.player['assigned'] as Map).containsKey('$die') ||
+      moves.any((m) => m.die == die);
+  int? value(int die, String action) {
+    if (finished || die < 1 || die > dice.length || spent(die)) return null;
+    final resolution = resolveAssignment(
+      player: hand.player,
+      enemy: hand.enemy!,
+      run: hand.run,
+      die: die,
+      action: action,
+    );
+    return resolution.allowed ? resolution.value : null;
+  }
+
+  void add(int die, String action) {
+    final amount = value(die, action);
+    if (amount == null) return;
+    final events = hand.apply({'type': 'assign', 'die': die, 'action': action});
+    if (!events.any((e) => e['type'] == 'die_assigned')) return;
+    moves.add((die: die, action: action, value: amount));
+    kills = events.any((e) => e['type'] == 'encounter_won');
+    finished = kills || events.any((e) => e['type'] == 'encounter_lost');
+    _forecast();
+  }
+
+  void _forecast() {
+    foeHp = kills ? 0 : hand.enemy?['hp'] as int? ?? 0;
+    afterHp = life;
+    endFoeHp = foeHp;
+    if (finished) return;
+    final end = Sim.restore(hand.snapshot());
+    final events = end.apply({'type': 'end_turn'});
+    afterHp = end.player['hp'] as int;
+    endFoeHp = events.any((e) => e['type'] == 'encounter_won')
+        ? 0
+        : end.enemy?['hp'] as int? ?? foeHp;
+  }
+
+  void undo() {
+    if (moves.isEmpty) return;
+    final keep = moves.take(moves.length - 1).toList();
+    moves.clear();
+    finished = false;
+    kills = false;
+    hand = Sim.restore(initial);
+    _forecast();
+    for (final move in keep) {
+      add(move.die, move.action);
+    }
+  }
+}

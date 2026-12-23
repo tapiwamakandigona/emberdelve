@@ -111,103 +111,132 @@ class _TourOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, title, body) = copy[beat]!;
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final hole = TourAnchors.rectOf(beat, context)?.inflate(6);
-        final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final scrim = CustomPaint(
-          size: size,
-          painter: _SpotlightPainter(hole: hole),
-        );
-        // Card above the hole when the hole sits low, below otherwise.
-        final below = hole == null || hole.center.dy < size.height * 0.45;
-        final card = _tourCard(icon, title, body, context);
-        return Stack(
-          children: [
-            // Action beats: the scrim is visual only — the game stays live
-            // so the player performs the real move. Info beats: any tap
-            // advances (the whole scrim is the continue button).
-            if (isInfo)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onAdvanceInfo,
-                child: scrim,
-              )
-            else
-              IgnorePointer(child: scrim),
-            // v0.180.0 The Held Hand: on an action beat only the spotlit
-            // anchor is live. A fresh-profile walk showed END TURN lit and
-            // tappable under "PICK ONE UP" — one stray tap handed the enemy
-            // a free turn while the card kept asking for a die. The four
-            // bands around the hole now swallow taps; the hole itself, the
-            // card's copy and SKIP (below, on top) are untouched. With no
-            // anchor laid out yet there is no hole and nothing is held —
-            // the tour must never trap a player.
-            if (!isInfo && hole != null) ..._heldBands(hole, size),
-            Positioned(
-              left: Space.l,
-              right: Space.l,
-              top: below ? (hole == null ? null : hole.bottom + Space.l) : null,
-              bottom: below
-                  ? (hole == null ? size.height * 0.28 : null)
-                  : size.height - hole.top + Space.l,
-              child: IgnorePointer(child: card),
+      builder: (context, constraints) => StatefulBuilder(
+        builder: (context, refresh) {
+          final hole = TourAnchors.rectOf(beat, context)?.inflate(6);
+          // A roll grows the action zone in this same frame. The tray may
+          // still have its old offset until the parent finishes positioning it.
+          // Recheck both the paint hole and the input shield after that layout.
+          final built = context.widget;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted || !identical(context.widget, built)) return;
+            final laidOut = TourAnchors.rectOf(beat, context)?.inflate(6);
+            if (laidOut != hole) refresh(() {});
+          });
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          final scrim = CustomPaint(
+            size: size,
+            painter: _SpotlightPainter(
+              hole: hole,
+              keepTray: beat != TourBeats.intent,
             ),
-            // SKIP + progress: small, top-right, always tappable (§Ethics).
-            Positioned(
-              top: Space.l,
-              right: Space.l,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${step + 1} of $total',
-                    style: EmberText.micro.copyWith(color: EmberColors.textDim),
-                  ),
-                  const SizedBox(width: Space.m),
-                  Semantics(
-                    label: 'Skip tour',
-                    button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onSkip,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.m,
-                          vertical: Space.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: EmberColors.raised,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: EmberColors.line),
-                        ),
-                        child: Text(
-                          'SKIP',
-                          style: EmberText.micro.copyWith(
-                            color: EmberColors.textPrimary,
+          );
+          // Card above the hole when the hole sits low, below otherwise.
+          final keepTray =
+              beat == TourBeats.pick ||
+              beat == TourBeats.spend ||
+              beat == TourBeats.roll ||
+              beat == TourBeats.reroll;
+          final below = hole == null || hole.center.dy < size.height * 0.45;
+          final card = _tourCard(icon, title, body, context);
+          return Stack(
+            children: [
+              // Action beats: the scrim is visual only — the game stays live
+              // so the player performs the real move. Info beats: any tap
+              // advances (the whole scrim is the continue button).
+              if (isInfo)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onAdvanceInfo,
+                  child: scrim,
+                )
+              else
+                IgnorePointer(child: scrim),
+              // v0.180.0 The Held Hand: on an action beat only the spotlit
+              // anchor is live. A fresh-profile walk showed END TURN lit and
+              // tappable under "PICK ONE UP" — one stray tap handed the enemy
+              // a free turn while the card kept asking for a die. The four
+              // bands around the hole now swallow taps; the hole itself, the
+              // card's copy and SKIP (below, on top) are untouched. With no
+              // anchor laid out yet there is no hole and nothing is held —
+              // the tour must never trap a player.
+              if (!isInfo && hole != null) ..._heldBands(hole, size),
+              Positioned(
+                left: Space.l,
+                right: Space.l,
+                top: keepTray
+                    ? 52
+                    : below
+                    ? (hole == null ? null : hole.bottom + Space.l)
+                    : null,
+                bottom: keepTray
+                    ? null
+                    : below
+                    ? (hole == null ? size.height * 0.28 : null)
+                    : size.height - hole.top + Space.l,
+                child: IgnorePointer(child: card),
+              ),
+              // SKIP + progress: small, top-right, always tappable (§Ethics).
+              Positioned(
+                top: Space.l,
+                right: Space.l,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${step + 1} of $total',
+                      style: EmberText.micro.copyWith(
+                        color: EmberColors.textDim,
+                      ),
+                    ),
+                    const SizedBox(width: Space.m),
+                    Semantics(
+                      label: 'Skip tour',
+                      button: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onSkip,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Space.m,
+                            vertical: Space.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: EmberColors.raised,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: EmberColors.line),
+                          ),
+                          child: Text(
+                            'SKIP',
+                            style: EmberText.micro.copyWith(
+                              color: EmberColors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            if (isInfo && hole != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: Space.l,
-                child: IgnorePointer(
-                  child: Text(
-                    'Tap anywhere to continue',
-                    textAlign: TextAlign.center,
-                    style: EmberText.micro.copyWith(color: EmberColors.textDim),
-                  ),
+                  ],
                 ),
               ),
-          ],
-        );
-      },
+              if (isInfo && hole != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: Space.l,
+                  child: IgnorePointer(
+                    child: Text(
+                      'Tap anywhere to continue',
+                      textAlign: TextAlign.center,
+                      style: EmberText.micro.copyWith(
+                        color: EmberColors.textDim,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -259,7 +288,8 @@ class _TourOverlay extends StatelessWidget {
 /// ember ring hugs the hole so the eye lands on the live widget beneath.
 class _SpotlightPainter extends CustomPainter {
   final Rect? hole;
-  const _SpotlightPainter({required this.hole});
+  final bool keepTray;
+  const _SpotlightPainter({required this.hole, required this.keepTray});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -271,7 +301,8 @@ class _SpotlightPainter extends CustomPainter {
         ..fillType = PathFillType.evenOdd;
       canvas.drawPath(
         scrim,
-        Paint()..color = EmberColors.bg.withValues(alpha: 0.80),
+        Paint()
+          ..color = EmberColors.bg.withValues(alpha: keepTray ? 0.38 : 0.80),
       );
       canvas.drawRRect(
         r.inflate(1),
@@ -289,5 +320,6 @@ class _SpotlightPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SpotlightPainter old) => old.hole != hole;
+  bool shouldRepaint(_SpotlightPainter old) =>
+      old.hole != hole || old.keepTray != keepTray;
 }

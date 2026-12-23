@@ -39,6 +39,26 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                       ),
                     ),
                   ),
+                  ListenableBuilder(
+                    listenable: _diceBand,
+                    builder: (context, _) {
+                      final live = widget.c.sim;
+                      if (live?.player['rolled'] == null ||
+                          _rerollMode || _encounterOver) {
+                        return const SizedBox.shrink();
+                      }
+                      return TextButton(
+                        key: const ValueKey('battle-plan'),
+                        onPressed: _busy || _playingPlan ? null : _openPlan,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(48, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('Plan'),
+                      );
+                    },
+                  ),
                   // Replayable how-to-play (v0.3.10): the tutorial used to
                   // show once, ever — a tester considered REINSTALLING to
                   // see it again. This reopens the same overlay any time.

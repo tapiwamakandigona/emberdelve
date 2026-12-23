@@ -77,3 +77,9 @@ archive. Never edit archived entries; append new ones here.
 - Free three-room side story. See docs/borrowed-bell for play evidence, risks and replay experiment. Sealed simulation, save schema and billing untouched.
 - VERIFIED in the desktop Flutter test engine at 390×780. Cleared the King with Echo Glass and 2 HP. Lost the Nyx run to the Widow. Fixed two title scroll regressions. Targeted analyzer clean, all 24 Bell, shorter title and Forge tests pass.
 - Pending device sound, accessibility, translations, full regression and wider seed balance checks. No release.
+
+## 2026-12-23 — The Sunken City, campaign combat
+
+- New Plan sheet tries ordered assignments on isolated Sim snapshots. It forecasts the current exchange and plays the chosen assignments through the existing actions. No reroll peeking, auto end-turn or simulation changes. One and two die risky rerolls show overlapping whole-hand combo odds.
+- Cached eclipse skyline and a selection dial. Corrected a stale spotlight after roll, moved the card away from the tray, disabled impossible spends and moved block advice to a nonblocking turn cue.
+- VERIFIED at seed 24, Normal short route, desktop Flutter test engine 390×780. Took Ward Iron, blocked 12, rerolled to two pairs and a straight, forecast and observed 30 vs 13 HP. Burn finished the Snail. Picked Twin Bellows and Surge Coal and returned to the map. See docs/sunken-city. 74 targeted checks passed plus one subsequent odds test, targeted analysis clean. Phone, frame pacing, localization and full regression pending.

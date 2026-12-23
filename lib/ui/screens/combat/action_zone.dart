@@ -10,6 +10,14 @@ extension _CombatActionZoneBand on _CombatScreenState {
     final c = widget.c;
     final compact = h.compact;
     final rolled = h.rolled;
+    bool allowed(String action) {
+      final die = selected;
+      return die != null &&
+          rolled != null &&
+          die <= rolled.length &&
+          _assignPreview(h.player, h.enemy, die, action) >= 0;
+    }
+
     final rerolls = h.rerolls;
     final riskyUsed = h.riskyUsed;
     final freeReroll = h.freeReroll;
@@ -122,7 +130,7 @@ extension _CombatActionZoneBand on _CombatScreenState {
                             key: _attackKey,
                             dense: compact,
                             icon: Icons.gps_fixed,
-                            onTap: selected != null ? _attack : null,
+                            onTap: allowed('attack') ? _attack : null,
                           ),
                         ),
                       ),
@@ -135,7 +143,7 @@ extension _CombatActionZoneBand on _CombatScreenState {
                             key: _blockKey,
                             dense: compact,
                             icon: Icons.shield,
-                            onTap: selected != null ? _block : null,
+                            onTap: allowed('block') ? _block : null,
                           ),
                         ),
                       ),
