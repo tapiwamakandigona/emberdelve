@@ -7,6 +7,8 @@ class TitleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = c.meta;
+    void openBell() =>
+        Navigator.of(context).push(emberRoute((_) => BellScreen(c)));
     // v0.153.0 The Shared Fire: first contact with the shared delve is the
     // title's own Daily button — taught after a first FINISHED run (won or
     // lost; retention lane — the losing new player needs tomorrow's reason
@@ -67,6 +69,34 @@ class TitleScreen extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      if (box.maxWidth >= 336)
+                                        Flexible(
+                                          child: TextButton(
+                                            key: const ValueKey('bell-story'),
+                                            onPressed: openBell,
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                              minimumSize: const Size(48, 48),
+                                            ),
+                                            child: Tooltip(
+                                              message: 'The Borrowed Bell • Free story',
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons
+                                                        .notifications_active_outlined,
+                                                  ),
+                                                  if (box.maxWidth >= 360)
+                                                    const Text(' Bell'),
+                                                ],
+                                              ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       // The Ledger (v0.3.3): lifetime stats + hearth colors.
                                       // v0.180.0 The Open Book: the manual,
                                       // reachable before the first delve.
@@ -330,6 +360,18 @@ class TitleScreen extends StatelessWidget {
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
+                                if (box.maxWidth < 336) ...[
+                                  const SizedBox(height: Space.s),
+                                  OutlinedButton.icon(
+                                    icon: const Icon(
+                                      Icons.notifications_active_outlined,
+                                    ),
+                                    label: const Text(
+                                      'The Borrowed Bell  ·  Free story',
+                                    ),
+                                    onPressed: openBell,
+                                  ),
+                                ],
                                 // Daily recap (v0.3.4): a small honest checkmark on the day it was
                                 // played. Replaying stays allowed — no lockout, no streaks.
                                 if (m.lastDailyDate ==

@@ -71,3 +71,9 @@ archive. Never edit archived entries; append new ones here.
 
 - VERIFIED: a716885 passed CI 51092857109 and unsigned iOS 51092857067 after moving the route count to the progress label. Play's latest bundle was 221.
 - Updated version and Hearthside Post. Signed Android verification and Play review are separate release steps.
+
+## 2026-12-23 — The Borrowed Bell
+
+- Free three-room side story. See docs/borrowed-bell for play evidence, risks and replay experiment. Sealed simulation, save schema and billing untouched.
+- VERIFIED in the desktop Flutter test engine at 390×780. Cleared the King with Echo Glass and 2 HP. Lost the Nyx run to the Widow. Fixed two title scroll regressions. Targeted analyzer clean, all 24 Bell, shorter title and Forge tests pass.
+- Pending device sound, accessibility, translations, full regression and wider seed balance checks. No release.
