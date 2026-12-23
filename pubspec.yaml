@@ -3,7 +3,7 @@ description: "Emberdelve — turn-based dice-builder roguelite. Tsoro Studios."
 publish_to: 'none'
 
 # versionName+versionCode for Android.
-version: 0.189.0+222
+version: 0.190.0+223
 
 environment:
   sdk: ^3.12.0

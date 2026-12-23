@@ -89,3 +89,6 @@ archive. Never edit archived entries; append new ones here.
 - Illustrated Ember Warden’s Rest with drifting sparks and added four distinct keystone insignia. Battle Plan now totals keystone bonuses from simulated events and shows Living Bastion carryover.
 - VERIFIED in the Flutter desktop test engine. Took Ward Iron and beat the Snail, chose Twin Bellows and Surge Coal, then alternated six moves for +12 against the Ash Rat. Predicted and observed 29 versus 2 HP. Screens and replay notes in docs/sunken-city.
 - 155 focused tests passed. Rechecked planner cancellation and tray taps at 320×568 and 390×780 after changing the fallback dismissal test to touch the card directly. Original skip fallback preserved. Device review, localization and full CI still pending.
+
+## 0.190.0+223 · The Borrowed Bell
+Use the circle primitive for the Sunken City radial glow. Twenty focused tests passed locally including dimensional presentation, news, battle plans and small-screen input. Full CI and Play review are separate steps.
