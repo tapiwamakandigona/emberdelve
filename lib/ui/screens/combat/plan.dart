@@ -137,6 +137,9 @@ class _PlanSheetState extends State<_PlanSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final keys =
+        ((p.initial['run'] as Map?)?['keystones'] as List?)?.cast<String>() ??
+        const <String>[];
     final start = (p.initial['player'] as Map)['hp'];
     final enemy = p.initial['enemy'] as Map;
     final message = p.kills
@@ -165,10 +168,27 @@ class _PlanSheetState extends State<_PlanSheet> {
                 ),
               ],
             ),
-            const Text(
-              'Choose an order. Play to spend the dice.',
-              style: EmberText.body,
-            ),
+            if (keys.isEmpty)
+              const Text(
+                'Choose an order. Play to spend the dice.',
+                style: EmberText.body,
+              )
+            else
+              Row(
+                children: [
+                  CustomPaint(
+                    size: const Size.square(36),
+                    painter: _Insignia(keys.first),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${keystoneDef(keys.first).name}  •  ${keys.first == "living_bastion" ? "${p.carried} block carries over" : "+${p.keystoneBonus} included"}',
+                      style: EmberText.body.copyWith(color: EmberColors.gold),
+                    ),
+                  ),
+                ],
+              ),
             const SizedBox(height: 12),
             Panel(
               padding: const EdgeInsets.all(12),

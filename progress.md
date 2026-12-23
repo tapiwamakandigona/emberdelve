@@ -83,3 +83,9 @@ archive. Never edit archived entries; append new ones here.
 - New Plan sheet tries ordered assignments on isolated Sim snapshots. It forecasts the current exchange and plays the chosen assignments through the existing actions. No reroll peeking, auto end-turn or simulation changes. One and two die risky rerolls show overlapping whole-hand combo odds.
 - Cached eclipse skyline and a selection dial. Corrected a stale spotlight after roll, moved the card away from the tray, disabled impossible spends and moved block advice to a nonblocking turn cue.
 - VERIFIED at seed 24, Normal short route, desktop Flutter test engine 390×780. Took Ward Iron, blocked 12, rerolled to two pairs and a straight, forecast and observed 30 vs 13 HP. Burn finished the Snail. Picked Twin Bellows and Surge Coal and returned to the map. See docs/sunken-city. 74 targeted checks passed plus one subsequent odds test, targeted analysis clean. Phone, frame pacing, localization and full regression pending.
+
+## 2026-12-23 — The Warden and the Bellows
+
+- Illustrated Ember Warden’s Rest with drifting sparks and added four distinct keystone insignia. Battle Plan now totals keystone bonuses from simulated events and shows Living Bastion carryover.
+- VERIFIED in the Flutter desktop test engine. Took Ward Iron and beat the Snail, chose Twin Bellows and Surge Coal, then alternated six moves for +12 against the Ash Rat. Predicted and observed 29 versus 2 HP. Screens and replay notes in docs/sunken-city.
+- 155 focused tests passed. Rechecked planner cancellation and tray taps at 320×568 and 390×780 after changing the fallback dismissal test to touch the card directly. Original skip fallback preserved. Device review, localization and full CI still pending.

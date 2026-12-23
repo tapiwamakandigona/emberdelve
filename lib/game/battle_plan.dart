@@ -1,7 +1,7 @@
 import '../sim/sim.dart';
 import '../sim/assignment.dart';
 
-typedef PlannedMove = ({int die, String action, int value});
+typedef PlannedMove = ({int die, String action, int value, int bonus});
 
 /// Only the current hand is playable. The projection never exposes a future
 /// roll, reward or enemy move. No controller, save or audio callbacks run.
@@ -18,6 +18,8 @@ class BattlePlan {
   final moves = <PlannedMove>[];
   bool finished = false;
   bool kills = false;
+  int carried = 0;
+  int get keystoneBonus => moves.fold<int>(0, (a, b) => a + b.bonus);
   late int afterHp;
   late int foeHp;
   late int endFoeHp;
@@ -44,7 +46,10 @@ class BattlePlan {
     if (amount == null) return;
     final events = hand.apply({'type': 'assign', 'die': die, 'action': action});
     if (!events.any((e) => e['type'] == 'die_assigned')) return;
-    moves.add((die: die, action: action, value: amount));
+    final bonus = events
+        .where((e) => e['type'] == 'keystone_triggered')
+        .fold<int>(0, (n, e) => n + (e['amount'] as int));
+    moves.add((die: die, action: action, value: amount, bonus: bonus));
     kills = events.any((e) => e['type'] == 'encounter_won');
     finished = kills || events.any((e) => e['type'] == 'encounter_lost');
     _forecast();
@@ -52,11 +57,18 @@ class BattlePlan {
 
   void _forecast() {
     foeHp = kills ? 0 : hand.enemy?['hp'] as int? ?? 0;
+    carried = 0;
     afterHp = life;
     endFoeHp = foeHp;
     if (finished) return;
     final end = Sim.restore(hand.snapshot());
     final events = end.apply({'type': 'end_turn'});
+    for (final e in events) {
+      if (e['type'] == 'keystone_triggered' &&
+          e['keystone'] == 'living_bastion') {
+        carried = e['amount'] as int;
+      }
+    }
     afterHp = end.player['hp'] as int;
     endFoeHp = events.any((e) => e['type'] == 'encounter_won')
         ? 0

@@ -100,6 +100,7 @@ part 'screens/combat/stage.dart';
 part 'screens/combat/player_vitals.dart';
 part 'screens/combat/tray.dart';
 part 'screens/combat/action_zone.dart';
+part 'screens/insignia.dart';
 part 'screens/keystone_screen.dart';
 part 'screens/reward_screen.dart';
 part 'screens/rest_screen.dart';

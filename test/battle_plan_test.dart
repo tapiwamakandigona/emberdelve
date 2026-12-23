@@ -15,6 +15,24 @@ Sim? fight(int seed) {
 }
 
 void main() {
+  test('Twin Bellows rewards alternating moves and rewinds with Undo', () {
+    final sim = Iterable.generate(
+      100,
+      (i) => fight(i + 1),
+    ).whereType<Sim>().first;
+    sim.run!['keystones'] = ['twin_bellows'];
+    sim.enemy!['hp'] = 100;
+    final plan = BattlePlan(sim);
+    plan.add(1, 'attack');
+    plan.add(2, 'block');
+    plan.add(3, 'attack');
+    expect(plan.keystoneBonus, 3);
+    plan.undo();
+    expect(plan.keystoneBonus, 1);
+    plan.add(3, 'block');
+    expect(plan.keystoneBonus, 1);
+  });
+
   test(
     'reroll chances count repeated outcomes, retained combos, free rerolls and Flint Week',
     () {

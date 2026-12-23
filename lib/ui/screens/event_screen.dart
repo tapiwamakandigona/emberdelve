@@ -50,12 +50,26 @@ class EventScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Space.l),
                     child: Column(
                       children: [
-                        Image.asset(
-                          Art.eventIcon(def.id),
-                          width: short ? 56 : 96,
-                          height: short ? 56 : 96,
-                          filterQuality: FilterQuality.medium,
-                        ),
+                        if (def.id == 'ember_wardens_rest')
+                          RepaintBoundary(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: 1),
+                              duration: Motion.instance.reduced
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 1600),
+                              builder: (_, v, _) => CustomPaint(
+                                size: Size(short ? 120 : 294, short ? 56 : 137),
+                                painter: _WardenMemorial(v),
+                              ),
+                            ),
+                          )
+                        else
+                          Image.asset(
+                            Art.eventIcon(def.id),
+                            width: short ? 56 : 96,
+                            height: short ? 56 : 96,
+                            filterQuality: FilterQuality.medium,
+                          ),
                         SizedBox(height: short ? Space.m : Space.l),
                         Text(
                           def.name,

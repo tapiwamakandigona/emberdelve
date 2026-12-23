@@ -100,15 +100,9 @@ class KeystoneScreen extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(
-              width: 56,
-              child: Center(
-                child: Icon(
-                  Icons.hexagon_outlined,
-                  color: EmberColors.ember,
-                  size: 30,
-                ),
-              ),
+            CustomPaint(
+              size: const Size.square(56),
+              painter: _Insignia(id),
             ),
             const SizedBox(width: Space.m),
             Expanded(
