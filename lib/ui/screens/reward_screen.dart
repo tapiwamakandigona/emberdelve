@@ -24,13 +24,7 @@ class _RewardScreenState extends State<RewardScreen> {
     // screen — without the guard that frame throws a null cast.
     final offers = (c.state?['offers'] as List?)?.cast<String>();
     if (offers == null) return const SizedBox.shrink();
-    var recIdx = 0, recSize = -1;
-    for (var i = 0; i < offers.length; i++) {
-      if (dieDef(offers[i]).size > recSize) {
-        recSize = dieDef(offers[i]).size;
-        recIdx = i;
-      }
-    }
+    final recIdx = rewardIndex(offers);
     return Column(
       children: [
         _TopBar(c),

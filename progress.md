@@ -89,3 +89,10 @@ archive. Never edit archived entries; append new ones here.
 - Illustrated Ember Warden’s Rest with drifting sparks and added four distinct keystone insignia. Battle Plan now totals keystone bonuses from simulated events and shows Living Bastion carryover.
 - VERIFIED in the Flutter desktop test engine. Took Ward Iron and beat the Snail, chose Twin Bellows and Surge Coal, then alternated six moves for +12 against the Ash Rat. Predicted and observed 29 versus 2 HP. Screens and replay notes in docs/sunken-city.
 - 155 focused tests passed. Rechecked planner cancellation and tray taps at 320×568 and 390×780 after changing the fallback dismissal test to touch the card directly. Original skip fallback preserved. Device review, localization and full CI still pending.
+
+## 2026-12-23 — Oath relics and the Colossus
+
+- VERIFIED Normal Kindler seed 24 before and after via Flutter test-engine taps. Nine floors, six fights, 112 HP Ashen Colossus defeated on turn four, 20/30 HP. See docs/oaths for route notes and screenshots.
+- Added Glass Fang, Mirror Shell and Cinder Moth with rotating double score, boss weighting, gilded crests and daily stars. Enemy journals forecast three beats. A sky rift marks half boss HP. First-run coaching stops after the opening encounter.
+- Fixed combat bounty event names, same-size die recommendations and the previous CI diorama test failure by drawing the circular sun glow as a circle. Sealed simulation and purchase logic unchanged.
+- VERIFIED 179 targeted tests plus all 3 dimensional presentation tests passed locally. Android device review, localization, full CI and wider oath tuning remain pending.

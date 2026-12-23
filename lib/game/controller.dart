@@ -19,6 +19,7 @@ import 'delve_code.dart';
 import '../telemetry/telemetry_service.dart';
 import '../data/dice.dart';
 import 'tips.dart';
+import 'hunt.dart';
 import 'tour.dart';
 import '../data/relics.dart';
 import '../data/tracks.dart';
@@ -53,6 +54,14 @@ bool inTheRed(int hp, int maxHp) => hp > 0 && hp * 10 <= maxHp * 3;
 
 class GameController extends ChangeNotifier {
   Sim? sim;
+  Hunt? hunt;
+
+  void selectOath(Oath oath) {
+    if (sim?.phase != 'boon' || hunt == null || hunt!.sealed) return;
+    hunt!.relic = oath;
+    _autosave();
+    notifyListeners();
+  }
   MetaState meta = MetaState();
 
   /// v0.10.0 The First Delve: staged contextual tip state. Rebuilt at boot
@@ -317,6 +326,7 @@ class GameController extends ChangeNotifier {
         if (snap['version'] == simVersion &&
             !_terminal.contains(snap['phase'])) {
           sim = Sim.restore(snap);
+          hunt = Hunt.restore(snap['hunt']);
           _bankedThisRun = false;
           _lastEnemyId = null;
           _restedThisRun = false;
@@ -477,6 +487,7 @@ class GameController extends ChangeNotifier {
   Future<void> _autosave() {
     if (sim == null) return Future.value();
     final snapMap = sim!.snapshot();
+    if (hunt != null) snapMap['hunt'] = hunt!.save();
     // Run-identity labels ride ALONGSIDE the sim snapshot (Sim.restore reads
     // only its own keys, so this is invisible to the sim). Without them a
     // Daily/Weekly Delve that is killed and resumed finished as a plain run:
@@ -550,6 +561,7 @@ class GameController extends ChangeNotifier {
         DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
     debugNextRunSeed = null;
     sim = Sim(s);
+    hunt = Hunt(huntDay(DateTime.now()));
     _bankedThisRun = false;
     _lastEnemyId = null;
     _restedThisRun = false;
@@ -1003,8 +1015,10 @@ class GameController extends ChangeNotifier {
     // (rest, forge, or temper all exit) — never on invalid commands, and
     // never twice for one visit however the run is saved and resumed.
     final wasResting = sim!.phase == 'rest';
+    final wasBoss = sim!.enemy?['boss'] == true;
     final events = sim!.apply(cmd);
-    _trackBountyEvents(events);
+    recordFights(meta.bountyStats, events);
+    hunt?.observe(events, wasBoss);
     if (wasResting && sim!.phase != 'rest') {
       meta.hearthTalesHeard++;
       runTalesHeard++;
@@ -1224,6 +1238,7 @@ class GameController extends ChangeNotifier {
     MetaStore.save(meta);
     _clearSave();
     sim = null;
+    hunt = null;
     dailyDate = null;
     weeklyIndex = null;
     weeklyMutator = null;
@@ -1363,6 +1378,7 @@ class GameController extends ChangeNotifier {
     _bankedThisRun = true;
     final run = sim!.run;
     if (run == null) return;
+    hunt?.bank(meta.bountyStats);
     _lightHearth();
     final banked = run['embers'] as int? ?? 0;
     final char = run['character'] as String? ?? defaultCharacter;
@@ -1831,6 +1847,7 @@ class GameController extends ChangeNotifier {
   /// After a terminal screen, drop the sim so boot() -> title.
   void endToTitle() {
     sim = null;
+    hunt = null;
     dailyDate = null;
     weeklyIndex = null;
     weeklyMutator = null;
@@ -1846,35 +1863,6 @@ class GameController extends ChangeNotifier {
     }
     notifyListeners();
     return ok;
-  }
-
-  void _trackBountyEvents(List<Map<String, Object?>> events) {
-    for (final ev in events) {
-      final t = ev['type'] as String?;
-      if (t == 'damage' && ev['target'] == 'enemy') {
-        final amt = (ev['amount'] as num?)?.toInt() ?? 0;
-        if (amt > 0) {
-          meta.bountyStats['damage_dealt'] =
-              (meta.bountyStats['damage_dealt'] ?? 0) + amt;
-          final best = meta.bountyStats['biggest_hit'] ?? 0;
-          if (amt > best) meta.bountyStats['biggest_hit'] = amt;
-        }
-      } else if (t == 'block_gained' || (t == 'assign' && ev['action'] == 'block')) {
-        final amt = (ev['amount'] as num?)?.toInt() ??
-            (ev['value'] as num?)?.toInt() ??
-            0;
-        if (amt > 0) {
-          meta.bountyStats['block_gained'] =
-              (meta.bountyStats['block_gained'] ?? 0) + amt;
-        }
-      } else if (t == 'combo') {
-        meta.bountyStats['combos_rolled'] =
-            (meta.bountyStats['combos_rolled'] ?? 0) + 1;
-      } else if (t == 'enemy_defeated') {
-        meta.bountyStats['fights_won'] =
-            (meta.bountyStats['fights_won'] ?? 0) + 1;
-      }
-    }
   }
 
   /// Claim a completed Hearth Bounty quest reward and bank its Embers.

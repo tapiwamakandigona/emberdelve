@@ -35,8 +35,9 @@ void _paintSunkenCity(Canvas c, Size size, int variant, bool boss, bool elite) {
       ).createShader(sky),
   );
   final glow = Rect.fromCircle(center: sun, radius: radius * 2.5);
-  c.drawOval(
-    glow,
+  c.drawCircle(
+    sun,
+    radius * 2.5,
     Paint()
       ..shader = RadialGradient(
         colors: [fire.withValues(alpha: .75), fire.withValues(alpha: 0)],

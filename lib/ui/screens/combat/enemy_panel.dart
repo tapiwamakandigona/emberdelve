@@ -39,6 +39,21 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                       ),
                     ),
                   ),
+                  Semantics(
+                    button: true,
+                    label: 'Enemy pattern and oath',
+                    child: GestureDetector(
+                      key: const ValueKey('foe-notes'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _fieldNotes(context, widget.c),
+                      child: const SizedBox(
+                        width: 36,
+                        height: 26,
+                        child: Icon(Icons.auto_stories_outlined,
+                            size: 19, color: EmberColors.gold),
+                      ),
+                    ),
+                  ),
                   ListenableBuilder(
                     listenable: _diceBand,
                     builder: (context, _) {
