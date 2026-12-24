@@ -138,6 +138,8 @@ extension _CombatStageBand on _CombatScreenState {
                   child: IgnorePointer(
                     child: CustomPaint(
                       painter: _CombatDioramaPainter(
+                        cracked: enemy['boss'] == true &&
+                            (enemy['hp'] as int) * 2 <= (enemy['max_hp'] as int),
                         variant: enemyId.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) % 101),
                         boss: enemy['boss'] == true,
                         elite: enemy['elite'] == true,
@@ -146,6 +148,16 @@ extension _CombatStageBand on _CombatScreenState {
                   ),
                 ),
               ),
+              if (_burstId > 0 && !Motion.instance.reduced)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: _Firebreak(
+                      key: ValueKey(_burstId),
+                      block: _burstBlock,
+                      charge: _burstCharge,
+                    ),
+                  ),
+                ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: RepaintBoundary(
@@ -667,7 +679,9 @@ extension _CombatStageBand on _CombatScreenState {
               // pill at the top of the stage so first-time players (runsPlayed == 0)
               // get crystal-clear 1-step-at-a-time plain-English coaching with 0px
               // column height impact at any screen size or text scale.
-              if (widget.c.meta.runsPlayed == 0)
+              if (widget.c.meta.runsPlayed == 0 &&
+                  !big &&
+                  (widget.c.sim?.run?['fights_won'] ?? 0) == 0)
                 Positioned(
                   top: 4,
                   left: 0,
@@ -894,7 +908,11 @@ extension _CombatStageBand on _CombatScreenState {
                           Positioned(
                             key: ValueKey('help-slot-${help.id}'),
                             left: Space.s,
-                            right: Space.s,
+                            // Leave the intent visible while explaining it.
+                            right: math.min(
+                              box.maxWidth * .46,
+                              math.max(128.0, _badgeSeen.width) + Space.s,
+                            ),
                             top: Space.xs,
                             child: IgnorePointer(
                               child: _victoryClear(
@@ -1577,13 +1595,15 @@ class _CombatDioramaPainter extends CustomPainter {
   final bool boss;
   final bool elite;
   final int variant;
-  const _CombatDioramaPainter({this.variant = 0, required this.boss, required this.elite});
+  final bool cracked;
+  const _CombatDioramaPainter({this.cracked = false, this.variant = 0, required this.boss, required this.elite});
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
     _paintSunkenCity(canvas, size, variant, boss, elite);
+    if (cracked) _paintRift(canvas, size);
     final horizon = h * 0.58;
     final floor = Path()
       ..moveTo(0, horizon)
@@ -1751,7 +1771,7 @@ class _CombatDioramaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CombatDioramaPainter old) =>
-      old.boss != boss || old.elite != elite || old.variant != variant;
+      old.cracked != cracked || old.boss != boss || old.elite != elite || old.variant != variant;
 }
 
 @visibleForTesting

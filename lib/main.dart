@@ -103,6 +103,8 @@ Future<void> main() async {
     gateway: PlayStoreGateway(),
     alreadyOwned: () => controller.meta.forgeUnlocked,
     onEntitled: controller.grantForgeUnlock,
+    ownsPack: controller.finishPacksOwned.contains,
+    grantPack: controller.grantPack,
   );
   StoreService.instance = store;
   unawaited(store.init());

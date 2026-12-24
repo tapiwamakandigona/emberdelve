@@ -217,6 +217,10 @@ class SummaryScreen extends StatelessWidget {
                                         ),
                                         const SizedBox(height: Space.l),
                                         _poolRecap(identity),
+                                        if (c.hunt != null) ...[
+                                          const SizedBox(height: Space.m),
+                                          _HuntReport(c),
+                                        ],
                                         // Delver's Ledger (v0.5.0): achievements this run earned, announced
                                         // in the same breath as the result. _bankRun collects them and
                                         // startRun clears them, so this list is exactly this run's harvest.

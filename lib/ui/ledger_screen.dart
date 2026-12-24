@@ -25,6 +25,7 @@ import '../game/delve_code.dart';
 import '../meta/achievements.dart' as ach;
 import '../meta/meta.dart';
 import 'art.dart';
+import 'finish_gallery.dart';
 import 'sounding_line.dart';
 import 'sprites.dart';
 import '../meta/rank.dart';
@@ -411,6 +412,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         color: EmberColors.textDim,
                       ),
                     ),
+                    const SizedBox(height: Space.xl),
+                    FinishGallery(c),
                     const SizedBox(height: Space.xl),
                     // Dice skins: same contract as hearth colors — tap an
                     // owned skin to lit it, tap a locked one to buy it.
@@ -913,7 +916,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final s = dieSkins[id]!;
     final m = c.meta;
     final owned = m.ownedDieSkins.contains(id);
-    final active = m.activeDieSkin == id;
+    final active = m.activeDieSkin == id && c.finish == null;
     final affordable = m.embers >= s.costEmbers;
     return GestureDetector(
       key: ValueKey('skin-$id'),

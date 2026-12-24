@@ -24,13 +24,7 @@ class _RewardScreenState extends State<RewardScreen> {
     // screen — without the guard that frame throws a null cast.
     final offers = (c.state?['offers'] as List?)?.cast<String>();
     if (offers == null) return const SizedBox.shrink();
-    var recIdx = 0, recSize = -1;
-    for (var i = 0; i < offers.length; i++) {
-      if (dieDef(offers[i]).size > recSize) {
-        recSize = dieDef(offers[i]).size;
-        recIdx = i;
-      }
-    }
+    final recIdx = rewardIndex(offers);
     return Column(
       children: [
         _TopBar(c),
@@ -42,10 +36,7 @@ class _RewardScreenState extends State<RewardScreen> {
                 const SizedBox(height: Space.l),
                 const Text('Choose a die', style: EmberText.h1),
                 const SizedBox(height: Space.xs),
-                const Text(
-                  'It joins your pool for the rest of the run.',
-                  style: EmberText.bodyDim,
-                ),
+                _DraftGuide(c, offers),
                 // The cards: sized by the available box so 2–3 offers fit any phone
                 // (overflow probes run down to 320×568 at 1.3x text).
                 // PERF (v0.180.0 The Quiet Shell, reward): the three flips
@@ -108,12 +99,15 @@ class _RewardScreenState extends State<RewardScreen> {
                     ),
                   ),
                 ),
+                if (c.hunt?.awake == true)
+                  const Text('Next fight only • +8 block and a free reroll',
+                      textAlign: TextAlign.center, style: EmberText.bodyDim),
                 Padding(
                   padding: const EdgeInsets.all(Space.l),
                   child: SizedBox(
                     width: double.infinity,
                     child: EmberButton(
-                      'Skip',
+                      c.hunt?.awake == true ? 'Bottle instead' : 'Skip',
                       onTap: () =>
                           c.apply({'type': 'choose_reward', 'index': 0}),
                     ),

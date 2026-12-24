@@ -806,6 +806,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final c = widget.c;
     final def = characters[id]!;
     final unlocked = c.meta.isUnlocked(id);
+    final skill = signature(id, const []);
     final canAfford = c.meta.embers >= def.unlockEmbers;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.m),
@@ -941,6 +942,11 @@ class _CharacterScreenState extends State<CharacterScreen> {
             ),
             const SizedBox(height: Space.xs),
             Text(def.text, style: EmberText.bodyDim),
+            if (!c.meta.preferShortRoad) ...[
+              const SizedBox(height: Space.xs),
+              Text('Wildfire • ${skill.name} • ${skill.rule}',
+                  style: EmberText.bodyDim.copyWith(color: EmberColors.gold)),
+            ],
             const SizedBox(height: Space.s),
             Text(
               '${def.maxHp} HP · ${weaponFor(id).name} · '

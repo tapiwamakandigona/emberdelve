@@ -1,12 +1,14 @@
 import '../sim/sim.dart';
 import '../sim/assignment.dart';
+import 'wildfire.dart';
 
 typedef PlannedMove = ({int die, String action, int value, int bonus});
 
 /// Only the current hand is playable. The projection never exposes a future
 /// roll, reward or enemy move. No controller, save or audio callbacks run.
 class BattlePlan {
-  BattlePlan(Sim source)
+  final int charged, chargeBonus;
+  BattlePlan(Sim source, {this.charged = 0, this.chargeBonus = 0})
     : initial = source.snapshot(),
       stamp = source.stateHash() {
     hand = Sim.restore(initial);
@@ -46,6 +48,7 @@ class BattlePlan {
     if (amount == null) return;
     final events = hand.apply({'type': 'assign', 'die': die, 'action': action});
     if (!events.any((e) => e['type'] == 'die_assigned')) return;
+    if (die == charged && action == 'block') vent(hand, chargeBonus);
     final bonus = events
         .where((e) => e['type'] == 'keystone_triggered')
         .fold<int>(0, (n, e) => n + (e['amount'] as int));

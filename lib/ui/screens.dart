@@ -2,6 +2,10 @@
 // from controller.state() and never poke sim internals. Layout is portrait,
 // one-thumb: the primary action lives in the bottom zone on every screen.
 import '../game/battle_plan.dart';
+import '../game/hunt.dart';
+import '../game/wildfire.dart';
+import '../game/draft.dart';
+import '../game/awakening.dart';
 import '../game/reroll_chances.dart';
 import '../sim/bounties.dart';
 import 'screens/bounties_screen.dart';
@@ -101,6 +105,9 @@ part 'screens/combat/player_vitals.dart';
 part 'screens/combat/tray.dart';
 part 'screens/combat/action_zone.dart';
 part 'screens/insignia.dart';
+part 'screens/hunt.dart';
+part 'screens/wildfire.dart';
+part 'screens/draft.dart';
 part 'screens/keystone_screen.dart';
 part 'screens/reward_screen.dart';
 part 'screens/rest_screen.dart';

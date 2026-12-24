@@ -40,7 +40,8 @@ const Key kFlashToastKey = ValueKey('flash-toast');
 
 class FlashToastHost extends StatefulWidget {
   final Widget child;
-  const FlashToastHost({super.key, required this.child});
+  final bool overResources;
+  const FlashToastHost({super.key, required this.child, this.overResources = false});
 
   /// The nearest host above [context], if any.
   static FlashToastHostState? maybeOf(BuildContext context) =>
@@ -114,9 +115,9 @@ class FlashToastHostState extends State<FlashToastHost>
         widget.child,
         if (msg != null)
           Positioned(
-            top: MediaQuery.paddingOf(context).top + kFlashToastTop,
-            left: kFlashToastGutter,
-            right: kFlashToastGutter,
+            top: MediaQuery.paddingOf(context).top + (widget.overResources ? 0 : kFlashToastTop),
+            left: widget.overResources ? 12 : kFlashToastGutter,
+            right: widget.overResources ? 112 : kFlashToastGutter,
             child: IgnorePointer(
               child: RepaintBoundary(
                 child: Align(

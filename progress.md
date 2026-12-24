@@ -92,3 +92,41 @@ archive. Never edit archived entries; append new ones here.
 
 ## 0.190.0+223 · The Borrowed Bell
 Use the circle primitive for the Sunken City radial glow. Twenty focused tests passed locally including dimensional presentation, news, battle plans and small-screen input. Full CI and Play review are separate steps.
+
+## 2026-12-23 — Oath relics and the Colossus
+
+- VERIFIED Normal Kindler seed 24 before and after via Flutter test-engine taps. Nine floors, six fights, 112 HP Ashen Colossus defeated on turn four, 20/30 HP. See docs/oaths for route notes and screenshots.
+- Added Glass Fang, Mirror Shell and Cinder Moth with rotating double score, boss weighting, gilded crests and daily stars. Enemy journals forecast three beats. A sky rift marks half boss HP. First-run coaching stops after the opening encounter.
+- Fixed combat bounty event names, same-size die recommendations and the previous CI diorama test failure by drawing the circular sun glow as a circle. Sealed simulation and purchase logic unchanged.
+- VERIFIED 179 targeted tests plus all 3 dimensional presentation tests passed locally. Android device review, localization, full CI and wider oath tuning remain pending.
+- Synchronized the feature branch with main b3f9353, retaining the release log and matching circular glow.
+
+## Awakened oaths and eight boss phases
+
+- Fresh full campaigns can pair one of three powers with boss-specific second cycles. Existing intents resolve before the switch. Fixed and shared runs remain classic. See docs/oaths for the Warden comparison, limitations and screenshots.
+- VERIFIED Flutter test-engine campaign playback with automated controller decisions and UI taps. Warden seed 41 beat Kingsfall in five boss turns with 17 HP remaining. All eight cycles occurred across 24 awakened campaigns. Compare other characters before balancing.
+- VERIFIED 18 focused tests plus two play harnesses passed. Rechecked all four awakening tests after strengthening the save/restore and guard assertions. Analysis clean for lib and the new test. Toast placement now clears oath and journal controls on all three tested sizes. Device and localization review pending.
+
+## Seed 48 • Rubble and relic tuning
+
+- VERIFIED manual controller runs using the Flutter test engine. Normal Warden with Mirror Shell won in three boss turns on the combat route before tuning and seven turns on the six-die event route after tuning. See docs/oaths for screenshots, routes and paired results.
+- Added guard-dependent cover for small awakened pools against the Colossus. Made Fang useful earlier, trimmed Shell to four and converted redundant Moth rerolls into block. No changes to sealed files, purchases or classic rules.
+- VERIFIED 256 before/after pairs, all 64 classic rows identical. The spread between highest and lowest awakened wins narrowed from ten to six. Sixteen focused tests plus manual replay passed. Analysis clean for lib and awakening tests. More manual character testing and device review pending.
+
+## The Glassworks • Draft choices and cosmetic packs
+
+- Added exact candidate match odds and an awakened reward alternative that bottles eight block and a free reroll for the next encounter. Moved reward notifications away from the comparison button.
+- Added two permanent cosmetic dice packs and separate grant, persistence, price, restore and preview paths under the approved draft billing scope. Checkout defaults off. Existing Forge ownership remains independent. No price configured, production purchase, store deployment or release.
+- VERIFIED locally with 30 checks including the Warden replay, Forge, awakening and notification tests, then 40 checks including overlapping pack tests, delivery failure and layout probes. Candidate odds, reward flow, research sources and store limitations in docs/glassworks. Verify licensed store accounts, receipts, refunds and physical devices before rollout.
+
+## Wildfire · draft campaign variant
+
+Added 22 character signatures, relic and Nova multipliers, banking through encounters, defensive Burn, per-character records, a glowing die, impact effects and Battle Plan math. Classic remains the default. No sealed sim changes. [Rules, research and nine replay captures](docs/wildfire/README.md).
+
+Manual Warden Normal 48 won against the Colossus in one turn with a 98 hit followed by 8 and 2. Replayed the decisions through the Flutter test harness. The 28 focused checks passed including the replay and 66 automated character / oath runs reaching a win or loss. Analyzer clean on lib and wildfire_test. Android, localization, frequency of boss skips and replay interest still need evaluation.
+
+## Wildfire · Two crowns
+
+VERIFIED Gambler 73 with Glass Fang and Runesmith 91 with Cinder Moth. Manual Flutter runs and revised campaign replays both won on turn two. Kingsfall staggered at 1 HP after a 97 hit. Litany fell to a planned 111. Added visible first-turn Crown Guard and second-turn boss acts, Furnace, Chorus, Spire, tiered contact animation and accurate boss journal previews. Fixed the title drift and intent overlap found in testing. Classic and sealed simulation unchanged.
+
+All 84 focused checks passed, including two local replays, layout, motion and the 66-pair roster check. Analyzer clean on lib and both Wildfire test files. [Evidence and paired sample](docs/wildfire/crown/) shows phase two in 70 then 89 of 89 boss encounters over 96 runs per build. Wins 87 then 88. Still need human difficulty, translation and physical device checks.

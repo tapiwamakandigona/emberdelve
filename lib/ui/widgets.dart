@@ -9,6 +9,7 @@ import '../audio/audio_service.dart';
 import '../l10n/strings.dart';
 import '../data/dice.dart';
 import '../data/skins.dart';
+import '../data/finishes.dart';
 import '../sim/run_dice.dart';
 import 'flash_toast.dart';
 import 'theme.dart';
@@ -985,7 +986,7 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
     // v0.4.3 P1: cosmetic skin — a multiply tint over the cream die art plus
     // a matching pip ink. The default bone skin is the identity tint, so an
     // unskinned chip is pixel-identical to pre-skin builds.
-    final skin = dieSkinDef(widget.skin);
+    final skin = finishes[widget.skin] ?? dieSkinDef(widget.skin);
     final Widget dieArt = skin.bodyArgb == 0xFFFFFFFF
         ? Image.asset(
             'assets/images/ui/dice/die_d${def.size}.png',

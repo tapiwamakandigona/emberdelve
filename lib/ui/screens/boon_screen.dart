@@ -71,16 +71,10 @@ class BoonScreen extends StatelessWidget {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: Space.xs),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: Space.m,
-                            ),
-                            child: Text(
-                              'A blessing for this delve — or walk in unaided.',
-                              style: EmberText.bodyDim,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                          if (c.hunt != null)
+                            _OathChoice(c)
+                          else
+                            const Text('A blessing for this delve — or walk in unaided.',style: EmberText.bodyDim,textAlign:TextAlign.center),
                           // The Rumor (v0.53.0): the seed already chose the
                           // boss (pure bossForSeed read — lib/game/rumor.dart),
                           // so every delve opens with a named destination.

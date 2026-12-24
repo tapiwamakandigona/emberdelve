@@ -25,6 +25,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'forge.dart';
+import '../data/finishes.dart';
 
 /// Store-agnostic purchase status (mirror of the plugin's, plugin-free for
 /// tests).
@@ -64,7 +65,7 @@ abstract class StoreGateway {
 /// Production gateway over package:in_app_purchase.
 class PlayStoreGateway implements StoreGateway {
   final InAppPurchase _iap = InAppPurchase.instance;
-  ProductDetails? _details; // cached for buy()
+  final _details = <String, ProductDetails>{}; // cached for buy()
 
   @override
   Future<bool> isAvailable() => _iap.isAvailable();
@@ -73,19 +74,22 @@ class PlayStoreGateway implements StoreGateway {
   Future<StoreProductInfo?> queryProduct(String id) async {
     final resp = await _iap.queryProductDetails({id});
     if (resp.productDetails.isEmpty) return null;
-    _details = resp.productDetails.first;
-    return StoreProductInfo(id: _details!.id, price: _details!.price);
+    final product = resp.productDetails.first;
+    if (product.id != id) return null;
+    _details[id] = product;
+    return StoreProductInfo(id: id, price: product.price);
   }
 
   @override
   Future<void> buy(String id) async {
-    final details = _details;
+    final details = _details[id];
     if (details == null || details.id != id) {
       throw StateError('queryProduct($id) must succeed before buy()');
     }
-    await _iap.buyNonConsumable(
+    final launched = await _iap.buyNonConsumable(
       purchaseParam: PurchaseParam(productDetails: details),
     );
+    if (!launched) throw StateError('Store did not open');
   }
 
   @override
@@ -163,7 +167,80 @@ class StoreService {
     required this.gateway,
     required this.onEntitled,
     required this.alreadyOwned,
+    this.ownsPack,
+    this.grantPack,
+    this.salesEnabled = finishSales,
   });
+
+  final bool salesEnabled;
+  final bool Function(String)? ownsPack;
+  final Future<void> Function(String)? grantPack;
+  final prices = <String, String>{};
+  final pendingPacks = <String>{};
+  String? packMessage;
+
+  Future<void> buyPack(String id) async {
+    if (!salesEnabled ||
+        !finishPacks.containsKey(id) ||
+        !prices.containsKey(id) ||
+        grantPack == null ||
+        ownsPack?.call(id) != false ||
+        pendingPacks.isNotEmpty ||
+        state == ForgeStoreState.pending) {
+      return;
+    }
+    pendingPacks.add(id);
+    packMessage = null;
+    tick.value++;
+    try {
+      await gateway.buy(id);
+    } catch (_) {
+      pendingPacks.remove(id);
+      packMessage = 'Could not open the store. Try again later.';
+      tick.value++;
+    }
+  }
+
+  Future<void> restorePacks() async {
+    if (grantPack == null) return;
+    packMessage = 'Checking your store account…';
+    tick.value++;
+    try {
+      await gateway.restore();
+      if (packMessage == 'Checking your store account…') {
+        packMessage = 'Restore requested. Confirmed packs appear here.';
+      }
+    } catch (_) {
+      packMessage = 'Could not restore. Check your connection.';
+    }
+    tick.value++;
+  }
+
+  Future<void> _receivePack(StorePurchaseEvent event) async {
+    final id = event.productId;
+    if (event.status == StorePurchaseStatus.pending) {
+      pendingPacks.add(id);
+      tick.value++;
+      return;
+    }
+    try {
+      if (event.status == StorePurchaseStatus.purchased ||
+          event.status == StorePurchaseStatus.restored) {
+        await grantPack!(id);
+        packMessage = '${finishPacks[id]!.name} unlocked.';
+      } else {
+        packMessage = event.status == StorePurchaseStatus.error
+            ? 'Purchase not confirmed. Try restoring your packs.'
+            : null;
+      }
+      if (event.needsCompletion) await gateway.complete(event);
+    } catch (_) {
+      packMessage = 'Could not finish delivery. Restore to retry.';
+    } finally {
+      pendingPacks.remove(id);
+      tick.value++;
+    }
+  }
 
   ForgeStoreState get state => alreadyOwned() ? ForgeStoreState.owned : _state;
   String? get price => _price;
@@ -193,8 +270,12 @@ class StoreService {
         _set(ForgeStoreState.unavailable);
         return;
       }
+      if (salesEnabled && grantPack != null) {
+        unawaited(_queryPacks());
+      }
       final product = await gateway.queryProduct(forgeProductId);
       if (product == null) {
+        if (salesEnabled && grantPack != null) await restorePacks();
         _set(
           ForgeStoreState.unavailable,
           error: 'Product not found on this store',
@@ -204,14 +285,34 @@ class StoreService {
       _price = product.price;
       _set(ForgeStoreState.ready);
       // Contract 4: heal entitlement on reinstall/new device, silently.
-      if (!alreadyOwned()) await gateway.restore();
+      if (!alreadyOwned() || (salesEnabled && grantPack != null)) {
+        await gateway.restore();
+      }
     } catch (e) {
       _set(ForgeStoreState.unavailable, error: '$e');
     }
   }
 
+  Future<void> _queryPacks() async {
+    for (final id in finishPacks.keys) {
+      try {
+        final item = await gateway.queryProduct(id);
+        if (item?.id == id && item!.price.isNotEmpty) {
+          prices[id] = item.price;
+          tick.value++;
+        }
+      } catch (_) {
+        // A missing pack never disables the Forge or its sibling.
+      }
+    }
+  }
+
   Future<void> _onPurchases(List<StorePurchaseEvent> batch) async {
     for (final event in batch) {
+      if (finishPacks.containsKey(event.productId) && grantPack != null) {
+        await _receivePack(event);
+        continue;
+      }
       if (event.productId != forgeProductId) {
         // Unknown product: still complete it so nothing dangles unacked.
         if (event.needsCompletion) await gateway.complete(event);
@@ -249,7 +350,7 @@ class StoreService {
 
   /// Launch the Play purchase flow. No-ops unless [state] is ready.
   Future<void> buy() async {
-    if (state != ForgeStoreState.ready) return;
+    if (state != ForgeStoreState.ready || pendingPacks.isNotEmpty) return;
     _set(ForgeStoreState.pending);
     try {
       await gateway.buy(forgeProductId);
