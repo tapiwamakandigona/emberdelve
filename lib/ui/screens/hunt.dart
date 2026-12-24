@@ -59,13 +59,14 @@ class _OathChoice extends StatelessWidget {
         icon: _Seal(relic, relic.mastered(stats), size: 28),
         label: Text(
           '${relic.title}  ·  ${hunt.awake
-              ? "Awake"
+              ? (hunt.wild ? "Wildfire" : "Awake")
               : hunt.eligible
-              ? "Awaken relic"
+              ? "Relics + Wildfire"
               : "Choose goal"}  ›',
           style: EmberText.body.copyWith(color: _oathColors[relic.index]),
         ),
         onPressed: () async {
+          var wild = hunt.wild;
           final pick = await showModalBottomSheet<Oath>(
             context: context,
             backgroundColor: EmberColors.bg,
@@ -95,6 +96,14 @@ class _OathChoice extends StatelessWidget {
                           : 'Score challenge only. Reach the goal to gild your crest. Boss feats count twice.',
                       style: EmberText.bodyDim,
                     ),
+                    if (hunt.eligible)
+                      StatefulBuilder(
+                        builder: (ctx, refresh) => _WildChoice(
+                          c,
+                          wild,
+                          (value) => refresh(() => wild = value),
+                        ),
+                      ),
                     if (hunt.eligible && hunt.awake)
                       TextButton(
                         onPressed: () {
@@ -132,7 +141,10 @@ class _OathChoice extends StatelessWidget {
                                       ),
                                     ),
                                     if (hunt.eligible)
-                                      Text(o.power, style: EmberText.bodyDim),
+                                      Text(
+                                        '${o.power}  Wildfire ×2 • ${catalyst(o)}',
+                                        style: EmberText.bodyDim,
+                                      ),
                                     Text(
                                       '${o.task} · ${o.target}',
                                       style: EmberText.body,
@@ -164,7 +176,7 @@ class _OathChoice extends StatelessWidget {
               ),
             ),
           );
-          if (pick != null && context.mounted) c.selectOath(pick);
+          if (pick != null && context.mounted) c.selectOath(pick, wild: wild);
         },
       ),
     );
@@ -202,6 +214,11 @@ class _HuntReport extends StatelessWidget {
             'Score ${hunt.score}   •   Best ${stats["hunt_record"] ?? 0}   •   Stars ${stats["hunt_days"] ?? 0}',
             style: EmberText.label.copyWith(color: EmberColors.gold),
           ),
+          if (hunt.wild)
+            Text(
+              'Wildfire • Best spent +${hunt.best} • Delver record +${stats["wild_best_${c.sim?.run?['character']}"] ?? 0}',
+              style: EmberText.body,
+            ),
           const Divider(),
           Text('Tomorrow ×2 • ${next.title}', style: EmberText.label),
           Text(
@@ -298,6 +315,7 @@ void _fieldNotes(BuildContext context, GameController c) {
                 ),
               ],
             ),
+            if (hunt?.wild == true) _WildGuide(c),
             if (foe['act'] != null) ...[
               Text(
                 'Phase II • ${foe["act"]}',

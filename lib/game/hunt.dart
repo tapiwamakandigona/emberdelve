@@ -36,6 +36,18 @@ class Hunt {
   bool eligible = false;
   bool awake = false;
   bool bottled = false;
+  bool wild = false, spent = false, played = false;
+  int charged = 0, bonus = 0, bankLevel = 0, best = 0, openingBlock = 0;
+  String chain = '';
+  void clearHand() {
+    spent = false;
+    played = false;
+    charged = 0;
+    bonus = 0;
+    openingBlock = 0;
+    chain = '';
+  }
+
   int marks = 0;
   bool sealed = false;
   bool earned = false;
@@ -67,12 +79,35 @@ class Hunt {
     'eligible': eligible,
     'awake': awake,
     'bottled': bottled,
+    if (wild) ...{
+      'wild': true,
+      'spent': spent,
+      'played': played,
+      'charged': charged,
+      'bonus': bonus,
+      'bankLevel': bankLevel,
+      'best': best,
+      'chain': chain,
+      'openingBlock': openingBlock,
+    },
   };
   static Hunt? restore(Object? data) {
     if (data is! Map || data['day'] is! int) return null;
     for (final relic in Oath.values) {
       if (relic.name == data['id']) {
         return Hunt(data['day'] as int)
+          ..wild =
+              data['wild'] == true &&
+              data['eligible'] == true &&
+              data['awake'] == true
+          ..charged = data['charged'] as int? ?? 0
+          ..played = data['played'] == true
+          ..spent = data['spent'] == true
+          ..bonus = data['bonus'] as int? ?? 0
+          ..best = data['best'] as int? ?? 0
+          ..bankLevel = (data['bankLevel'] as int? ?? 0).clamp(0, 3)
+          ..openingBlock = data['openingBlock'] as int? ?? 0
+          ..chain = data['chain'] as String? ?? ''
           ..bottled = data["bottled"] == true
           ..eligible = data["eligible"] == true
           ..awake = data["awake"] == true && data["eligible"] == true

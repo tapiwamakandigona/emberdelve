@@ -148,6 +148,12 @@ extension _CombatStageBand on _CombatScreenState {
                   ),
                 ),
               ),
+              if (_burstId > 0 && !Motion.instance.reduced)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: _Firebreak(key: ValueKey(_burstId), block: _burstBlock),
+                  ),
+                ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: RepaintBoundary(

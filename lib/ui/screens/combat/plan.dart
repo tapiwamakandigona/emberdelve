@@ -12,13 +12,15 @@ extension _PlanCombat on _CombatScreenState {
         widget.c.tour.running) {
       return;
     }
-    final plan = BattlePlan(sim);
+    final oath = widget.c.hunt;
+    final plan = BattlePlan(sim,
+        charged: oath?.charged ?? 0, chargeBonus: oath?.bonus ?? 0);
     final play = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: EmberColors.bg,
-      builder: (_) => _PlanSheet(plan),
+      builder: (_) => _PlanSheet(plan, widget.c.hunt),
     );
     if (play != true ||
         !mounted ||
@@ -59,7 +61,8 @@ extension _PlanCombat on _CombatScreenState {
 }
 
 class _PlanSheet extends StatefulWidget {
-  const _PlanSheet(this.plan);
+  const _PlanSheet(this.plan, this.hunt);
+  final Hunt? hunt;
   final BattlePlan plan;
   @override
   State<_PlanSheet> createState() => _PlanSheetState();
@@ -168,6 +171,8 @@ class _PlanSheetState extends State<_PlanSheet> {
                 ),
               ],
             ),
+            if (widget.hunt?.wild == true)
+              _WildPlan(widget.hunt!, p),
             if (keys.isEmpty)
               const Text(
                 'Choose an order. Play to spend the dice.',

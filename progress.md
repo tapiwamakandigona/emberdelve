@@ -118,3 +118,9 @@ Use the circle primitive for the Sunken City radial glow. Twenty focused tests p
 - Added exact candidate match odds and an awakened reward alternative that bottles eight block and a free reroll for the next encounter. Moved reward notifications away from the comparison button.
 - Added two permanent cosmetic dice packs and separate grant, persistence, price, restore and preview paths under the approved draft billing scope. Checkout defaults off. Existing Forge ownership remains independent. No price configured, production purchase, store deployment or release.
 - VERIFIED locally with 30 checks including the Warden replay, Forge, awakening and notification tests, then 40 checks including overlapping pack tests, delivery failure and layout probes. Candidate odds, reward flow, research sources and store limitations in docs/glassworks. Verify licensed store accounts, receipts, refunds and physical devices before rollout.
+
+## Wildfire · draft campaign variant
+
+Added 22 character signatures, relic and Nova multipliers, banking through encounters, defensive Burn, per-character records, a glowing die, impact effects and Battle Plan math. Classic remains the default. No sealed sim changes. [Rules, research and nine replay captures](docs/wildfire/README.md).
+
+Manual Warden Normal 48 won against the Colossus in one turn with a 98 hit followed by 8 and 2. Replayed the decisions through the Flutter test harness. The 28 focused checks passed including the replay and 66 automated character / oath runs reaching a win or loss. Analyzer clean on lib and wildfire_test. Android, localization, frequency of boss skips and replay interest still need evaluation.

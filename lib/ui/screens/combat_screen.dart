@@ -141,6 +141,21 @@ class _CombatScreenState extends State<CombatScreen> {
   }
 
   bool _playingPlan = false;
+  int _burstId = 0;
+  bool _burstBlock = false;
+  int _chargeFor(int die) {
+    final h = widget.c.hunt;
+    return h != null && h.wild && h.charged == die ? h.bonus : 0;
+  }
+
+  void _burst(int charge, bool block) {
+    if (charge < 16 || Motion.instance.reduced) return;
+    _ui(() {
+      _burstBlock = block;
+      _burstId++;
+      _contactTick.value++;
+    });
+  }
   int? selected; // 1-based die index
   bool _busy = false; // input lock while a choreography sequence plays
 
@@ -1012,6 +1027,7 @@ class _CombatScreenState extends State<CombatScreen> {
     final plan = _playerPlan;
     // LFP-2a: capture the chip's slot geometry before the apply dims it.
     final assignedDie = selected!;
+    final charge = _chargeFor(assignedDie);
     final ghostFrom = _chipKeys[assignedDie] != null
         ? _centerOf(_chipKeys[assignedDie]!)
         : null;
@@ -1031,6 +1047,7 @@ class _CombatScreenState extends State<CombatScreen> {
       widget.c.tourMoment(TourMoment.actionSpent);
       _assignedValue[da['die'] as int] = da['value'] as int;
       // LFP-2a: the die visibly travels to the verb it was spent on.
+      _burst(charge, false);
       _spawnGhost(assignedDie, 'attack', da['value'] as int, ghostFrom);
     }
     final dmg = _find(events, 'damage_dealt');
@@ -1220,6 +1237,7 @@ class _CombatScreenState extends State<CombatScreen> {
     }
     // LFP-2a: capture the chip's slot geometry before the apply dims it.
     final assignedDie = selected!;
+    final charge = _chargeFor(assignedDie);
     final ghostFrom = _chipKeys[assignedDie] != null
         ? _centerOf(_chipKeys[assignedDie]!)
         : null;
@@ -1236,6 +1254,7 @@ class _CombatScreenState extends State<CombatScreen> {
       widget.c.tourMoment(TourMoment.actionSpent);
       _assignedValue[da['die'] as int] = da['value'] as int;
       // LFP-2a: the die visibly travels to the verb it was spent on.
+      _burst(charge, true);
       _spawnGhost(assignedDie, 'block', da['value'] as int, ghostFrom);
     }
     // Block used to be completely silent — now the guard visibly comes up.

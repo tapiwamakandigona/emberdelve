@@ -20,6 +20,7 @@ import '../telemetry/telemetry_service.dart';
 import '../data/dice.dart';
 import 'tips.dart';
 import 'hunt.dart';
+import 'wildfire.dart';
 import '../data/finishes.dart';
 import 'awakening.dart';
 import 'tour.dart';
@@ -58,10 +59,11 @@ class GameController extends ChangeNotifier {
   Sim? sim;
   Hunt? hunt;
 
-  void selectOath(Oath oath, {bool awaken = true}) {
+  void selectOath(Oath oath, {bool awaken = true, bool wild = false}) {
     if (sim?.phase != 'boon' || hunt == null || hunt!.sealed) return;
     hunt!.relic = oath;
     hunt!.awake = hunt!.eligible && awaken;
+    hunt!.wild = hunt!.awake && wild;
     _autosave();
     notifyListeners();
   }
@@ -1084,6 +1086,7 @@ class GameController extends ChangeNotifier {
     _handleFlash(events);
     final oath = hunt;
     if (oath != null && oath.awake) {
+      wildfire(sim!, oath, events);
       if (events.any((e) => e['type'] == 'reward_skipped')) {
         oath.bottled = true;
         flash = 'Bottled • Next fight starts with +8 block and a free reroll';
@@ -1453,6 +1456,12 @@ class GameController extends ChangeNotifier {
     final run = sim!.run;
     if (run == null) return;
     hunt?.bank(meta.bountyStats);
+    if (hunt?.wild == true) {
+      final key = 'wild_best_${run['character']}';
+      if (hunt!.best > (meta.bountyStats[key] ?? 0)) {
+        meta.bountyStats[key] = hunt!.best;
+      }
+    }
     _lightHearth();
     final banked = run['embers'] as int? ?? 0;
     final char = run['character'] as String? ?? defaultCharacter;
