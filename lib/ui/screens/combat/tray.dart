@@ -110,11 +110,17 @@ extension _CombatTrayBand on _CombatScreenState {
                                   children: [
                                     Icon(b.icon, size: 11, color: b.color),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      b.label,
-                                      style: EmberText.micro.copyWith(
-                                        color: b.color,
-                                        fontWeight: FontWeight.w700,
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          b.label,
+                                          maxLines: 1,
+                                          style: EmberText.micro.copyWith(
+                                            color: b.color,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ],
