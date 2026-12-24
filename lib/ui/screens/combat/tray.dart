@@ -53,13 +53,13 @@ extension _CombatTrayBand on _CombatScreenState {
                         ),
                       if (combos.hasTriple)
                         (
-                          label: tr(context, 'TRIPLE Â· BURN'),
+                          label: tr(context, 'TRIPLE · BURN'),
                           icon: Icons.local_fire_department,
                           color: EmberColors.ember,
                         ),
                       if (combos.hasStraight)
                         (
-                          label: tr(context, 'STRAIGHT Â· FREE REROLL'),
+                          label: tr(context, 'STRAIGHT · FREE REROLL'),
                           icon: Icons.bolt,
                           color: EmberColors.success,
                         ),
