@@ -157,6 +157,7 @@ class _GameRootState extends State<GameRoot> {
           // held for every combat toast). Boxed, a toast frame is the toast.
           body: FlashToastHost(
             key: _flashHost,
+            overResources: phase == 'boon' || phase == 'player_turn',
             child: RepaintBoundary(
               child: PhaseSwitcher(
                 phaseKey: phase ?? 'title',

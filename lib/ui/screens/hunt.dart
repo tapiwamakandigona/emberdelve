@@ -58,7 +58,11 @@ class _OathChoice extends StatelessWidget {
         ),
         icon: _Seal(relic, relic.mastered(stats), size: 28),
         label: Text(
-          '${relic.title}  ·  Choose relic  ›',
+          '${relic.title}  ·  ${hunt.awake
+              ? "Awake"
+              : hunt.eligible
+              ? "Awaken relic"
+              : "Choose goal"}  ›',
           style: EmberText.body.copyWith(color: _oathColors[relic.index]),
         ),
         onPressed: () async {
@@ -85,10 +89,20 @@ class _OathChoice extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const Text(
-                      'Choose a goal. Reach it before victory or defeat to gild the crest. Boss feats count twice. These relics change your score and appearance only.',
+                    Text(
+                      hunt.eligible
+                          ? 'Pick a relic to awaken its power and the boss’s second phase. Classic rules keep goals without powers. Boss feats count twice.'
+                          : 'Score challenge only. Reach the goal to gild your crest. Boss feats count twice.',
                       style: EmberText.bodyDim,
                     ),
+                    if (hunt.eligible && hunt.awake)
+                      TextButton(
+                        onPressed: () {
+                          c.selectOath(hunt.relic, awaken: false);
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Return to classic rules'),
+                      ),
                     for (final o in Oath.values)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -117,6 +131,8 @@ class _OathChoice extends StatelessWidget {
                                         color: _oathColors[o.index],
                                       ),
                                     ),
+                                    if (hunt.eligible)
+                                      Text(o.power, style: EmberText.bodyDim),
                                     Text(
                                       '${o.task} · ${o.target}',
                                       style: EmberText.body,
@@ -204,7 +220,7 @@ String _moveName(Map move) {
     'attack' => 'Hit $n',
     'attack_block' => 'Hit $n + guard ${move["block"]}',
     'block' => 'Guard $n',
-    'charge' => 'Charge $n',
+    'charge' => 'Charge $n • Break ${move["threshold"]}',
     'counter' => 'Counter $n',
     'stagger' => 'Stagger',
     _ => 'Unknown',
@@ -282,7 +298,20 @@ void _fieldNotes(BuildContext context, GameController c) {
                 ),
               ],
             ),
-            Text(_challenge(foe), style: EmberText.body),
+            if (foe['act'] != null) ...[
+              Text(
+                'Phase II • ${foe["act"]}',
+                style: EmberText.h2.copyWith(color: EmberColors.gold),
+              ),
+              Text(foe['act_tip'] as String, style: EmberText.body),
+            ] else ...[
+              Text(_challenge(foe), style: EmberText.body),
+              if (hunt?.awake == true && foe['boss'] == true)
+                Text(
+                  'At half HP the next turn opens with ${secondAct(foe)?.name}. The pattern below changes.',
+                  style: EmberText.bodyDim,
+                ),
+            ],
             const SizedBox(height: 18),
             for (final (i, move) in _rhythm(foe).indexed)
               Padding(
@@ -309,6 +338,11 @@ void _fieldNotes(BuildContext context, GameController c) {
                   ],
                 ),
               ),
+            if (foe['intent']['kind'] == 'charge')
+              Text(
+                'To stagger now, deal ${(foe["block"] as int) + (foe["intent"]["threshold"] as int) - (foe["charge_taken"] as int? ?? 0)} damage with dice, including ${foe["block"]} guard.',
+                style: EmberText.bodyDim,
+              ),
             if (hunt != null) ...[
               const Divider(height: 28),
               Row(
@@ -324,10 +358,15 @@ void _fieldNotes(BuildContext context, GameController c) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${hunt.relic.title}    ${hunt.marks}/${hunt.relic.target}',
+                          hunt.marks >= hunt.relic.target
+                              ? '${hunt.relic.title} • ${hunt.marks} marks'
+                              : '${hunt.relic.title}    ${hunt.marks}/${hunt.relic.target}',
                           style: EmberText.h2,
                         ),
-                        Text(hunt.relic.task, style: EmberText.bodyDim),
+                        Text(
+                          hunt.awake ? hunt.relic.power : hunt.relic.task,
+                          style: EmberText.bodyDim,
+                        ),
                         if (foe['boss'] == true)
                           const Text(
                             'Boss • Each feat counts twice',

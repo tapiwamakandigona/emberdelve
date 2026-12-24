@@ -3,6 +3,7 @@
 // one-thumb: the primary action lives in the bottom zone on every screen.
 import '../game/battle_plan.dart';
 import '../game/hunt.dart';
+import '../game/awakening.dart';
 import '../game/reroll_chances.dart';
 import '../sim/bounties.dart';
 import 'screens/bounties_screen.dart';

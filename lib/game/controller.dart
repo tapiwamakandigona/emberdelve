@@ -20,6 +20,7 @@ import '../telemetry/telemetry_service.dart';
 import '../data/dice.dart';
 import 'tips.dart';
 import 'hunt.dart';
+import 'awakening.dart';
 import 'tour.dart';
 import '../data/relics.dart';
 import '../data/tracks.dart';
@@ -56,9 +57,10 @@ class GameController extends ChangeNotifier {
   Sim? sim;
   Hunt? hunt;
 
-  void selectOath(Oath oath) {
+  void selectOath(Oath oath, {bool awaken = true}) {
     if (sim?.phase != 'boon' || hunt == null || hunt!.sealed) return;
     hunt!.relic = oath;
+    hunt!.awake = hunt!.eligible && awaken;
     _autosave();
     notifyListeners();
   }
@@ -598,6 +600,8 @@ class GameController extends ChangeNotifier {
     // challenge — it composes with any difficulty/ascension, so it joins the
     // sim's mutator list below without tripping the shared-run normal pin.
     final shared = daily != null || mutators.isNotEmpty;
+    // Only a fresh, unshared campaign offers the optional combat rules.
+    hunt!.eligible = !shared && seed == null && !shortRoad && boons;
     final muts = [...mutators, if (shortRoad) 'short_road'];
     final wanted = shared ? 'normal' : (difficulty ?? meta.preferredDifficulty);
     final allowed = clampRunParams(
@@ -1025,6 +1029,9 @@ class GameController extends ChangeNotifier {
       MetaStore.save(meta);
     }
     _handleFlash(events);
+    if (hunt?.awake == true && cmd['type'] == 'end_turn') {
+      flash = awakenTurn(sim!, hunt!.relic, events) ?? flash;
+    }
     recordCombatStats(events);
     // v0.8.0 share trace: observed BEFORE _bankRun/_autosave so a terminal
     // command banks with its final floor mark and the save carries it.

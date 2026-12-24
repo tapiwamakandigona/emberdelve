@@ -100,3 +100,9 @@ Use the circle primitive for the Sunken City radial glow. Twenty focused tests p
 - Fixed combat bounty event names, same-size die recommendations and the previous CI diorama test failure by drawing the circular sun glow as a circle. Sealed simulation and purchase logic unchanged.
 - VERIFIED 179 targeted tests plus all 3 dimensional presentation tests passed locally. Android device review, localization, full CI and wider oath tuning remain pending.
 - Synchronized the feature branch with main b3f9353, retaining the release log and matching circular glow.
+
+## Awakened oaths and eight boss phases
+
+- Fresh full campaigns can pair one of three powers with boss-specific second cycles. Existing intents resolve before the switch. Fixed and shared runs remain classic. See docs/oaths for the Warden comparison, limitations and screenshots.
+- VERIFIED Flutter test-engine campaign playback with automated controller decisions and UI taps. Warden seed 41 beat Kingsfall in five boss turns with 17 HP remaining. All eight cycles occurred across 24 awakened campaigns. Compare other characters before balancing.
+- VERIFIED 18 focused tests plus two play harnesses passed. Rechecked all four awakening tests after strengthening the save/restore and guard assertions. Analysis clean for lib and the new test. Toast placement now clears oath and journal controls on all three tested sizes. Device and localization review pending.

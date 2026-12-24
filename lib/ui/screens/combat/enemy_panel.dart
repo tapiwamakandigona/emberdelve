@@ -115,7 +115,9 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                 color: inTheRed(enemyHp, enemy['max_hp'] as int)
                     ? EmberColors.gold
                     : EmberColors.danger,
-                label: inTheRed(enemyHp, enemy['max_hp'] as int)
+                label: enemy['act'] != null
+                    ? 'II • ${enemy["act"]} • TURN ${h.turn}'
+                    : inTheRed(enemyHp, enemy['max_hp'] as int)
                     ? 'ENEMY HP · NEARLY SPENT · TURN ${h.turn}'
                     : 'ENEMY HP · TURN ${h.turn}',
               ),
