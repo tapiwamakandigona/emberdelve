@@ -112,3 +112,9 @@ Use the circle primitive for the Sunken City radial glow. Twenty focused tests p
 - VERIFIED manual controller runs using the Flutter test engine. Normal Warden with Mirror Shell won in three boss turns on the combat route before tuning and seven turns on the six-die event route after tuning. See docs/oaths for screenshots, routes and paired results.
 - Added guard-dependent cover for small awakened pools against the Colossus. Made Fang useful earlier, trimmed Shell to four and converted redundant Moth rerolls into block. No changes to sealed files, purchases or classic rules.
 - VERIFIED 256 before/after pairs, all 64 classic rows identical. The spread between highest and lowest awakened wins narrowed from ten to six. Sixteen focused tests plus manual replay passed. Analysis clean for lib and awakening tests. More manual character testing and device review pending.
+
+## The Glassworks • Draft choices and cosmetic packs
+
+- Added exact candidate match odds and an awakened reward alternative that bottles eight block and a free reroll for the next encounter. Moved reward notifications away from the comparison button.
+- Added two permanent cosmetic dice packs and separate grant, persistence, price, restore and preview paths under the approved draft billing scope. Checkout defaults off. Existing Forge ownership remains independent. No price configured, production purchase, store deployment or release.
+- VERIFIED locally with 30 checks including the Warden replay, Forge, awakening and notification tests, then 40 checks including overlapping pack tests, delivery failure and layout probes. Candidate odds, reward flow, research sources and store limitations in docs/glassworks. Verify licensed store accounts, receipts, refunds and physical devices before rollout.

@@ -35,6 +35,7 @@ class Hunt {
   Oath relic;
   bool eligible = false;
   bool awake = false;
+  bool bottled = false;
   int marks = 0;
   bool sealed = false;
   bool earned = false;
@@ -65,12 +66,14 @@ class Hunt {
     'sealed': sealed,
     'eligible': eligible,
     'awake': awake,
+    'bottled': bottled,
   };
   static Hunt? restore(Object? data) {
     if (data is! Map || data['day'] is! int) return null;
     for (final relic in Oath.values) {
       if (relic.name == data['id']) {
         return Hunt(data['day'] as int)
+          ..bottled = data["bottled"] == true
           ..eligible = data["eligible"] == true
           ..awake = data["awake"] == true && data["eligible"] == true
           ..relic = relic

@@ -20,6 +20,7 @@ import '../telemetry/telemetry_service.dart';
 import '../data/dice.dart';
 import 'tips.dart';
 import 'hunt.dart';
+import '../data/finishes.dart';
 import 'awakening.dart';
 import 'tour.dart';
 import '../data/relics.dart';
@@ -295,6 +296,7 @@ class GameController extends ChangeNotifier {
   /// Boot: load meta, then resume a saved run if one is mid-flight.
   Future<void> boot() async {
     meta = await MetaStore.load();
+    await loadFinishes();
     tipDirector = TipDirector(meta.tipsSeen);
     tour = TourDirector(seenVersion: meta.tourSeenVersion);
     // v0.6.1: HARD is Forge-gated again (free only during v0.6.0). A locked
@@ -724,8 +726,58 @@ class GameController extends ChangeNotifier {
     return ok;
   }
 
+  // Device-local cosmetic receipts stay out of transferable progress.
+  final finishPacksOwned = <String>{};
+  String? finish;
+  bool ownsFinish(String id) => finishPacksOwned.any(
+    (pack) => finishPacks[pack]?.skins.contains(id) == true,
+  );
+
+  Future<File> _finishFile(String key) async =>
+      File('${(await _runFile()).parent.path}/finish_$key');
+
+  Future<void> loadFinishes() async {
+    try {
+      for (final id in finishPacks.keys) {
+        final file = await _finishFile(id);
+        if (await file.exists() && await file.readAsString() == id) {
+          finishPacksOwned.add(id);
+        }
+      }
+      final selection = await _finishFile('selection');
+      if (await selection.exists()) {
+        final id = await selection.readAsString();
+        if (ownsFinish(id)) finish = id;
+      }
+    } on FileSystemException {
+      // Restore remains available from the store.
+    } catch (_) {
+      // No platform directory in headless builds.
+    }
+  }
+
+  Future<void> grantPack(String id) async {
+    if (!finishPacks.containsKey(id) || finishPacksOwned.contains(id)) return;
+    await (await _finishFile(id)).writeAsString(id, flush: true);
+    finishPacksOwned.add(id);
+    notifyListeners();
+  }
+
+  Future<void> wearFinish(String? id) async {
+    if (id != null && !ownsFinish(id)) return;
+    await (await _finishFile('selection')).writeAsString(id ?? '', flush: true);
+    finish = id;
+    notifyListeners();
+  }
+
   void setActiveDieSkin(String id) {
-    if (!meta.ownedDieSkins.contains(id) || meta.activeDieSkin == id) return;
+    if (!meta.ownedDieSkins.contains(id)) return;
+    if (finish != null) {
+      unawaited(wearFinish(null).catchError((Object _) {
+        announce('Could not save that finish.');
+      }));
+    }
+    if (meta.activeDieSkin == id) return;
     meta.activeDieSkin = id;
     MetaStore.save(meta);
     notifyListeners();
@@ -821,6 +873,7 @@ class GameController extends ChangeNotifier {
 
   /// The skin the CURRENT run's dice wear (activeRunVista's twin).
   String get activeRunSkin {
+    if (finish != null && ownsFinish(finish!)) return finish!;
     final ch = sim?.run?['character'] as String?;
     return ch != null ? meta.skinFor(ch) : meta.activeDieSkin;
   }
@@ -1029,6 +1082,20 @@ class GameController extends ChangeNotifier {
       MetaStore.save(meta);
     }
     _handleFlash(events);
+    final oath = hunt;
+    if (oath != null && oath.awake) {
+      if (events.any((e) => e['type'] == 'reward_skipped')) {
+        oath.bottled = true;
+        flash = 'Bottled • Next fight starts with +8 block and a free reroll';
+      }
+      if (oath.bottled && events.any((e) => e['type'] == 'encounter_started')) {
+        final player = sim!.player;
+        player['block'] = (player['block'] as int) + 8;
+        player['free_reroll'] = true;
+        oath.bottled = false;
+        flash = 'Uncorked • +8 block and a free reroll';
+      }
+    }
     if (hunt?.awake == true && cmd['type'] == 'end_turn') {
       flash = awakenTurn(sim!, hunt!.relic, events) ?? flash;
     }
