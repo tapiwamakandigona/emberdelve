@@ -86,13 +86,20 @@ Act? secondAct(Map foe) {
 
 /// Campaign-only intermission. The previous intent and all its consequences
 /// have resolved. Install the next pattern before the new hand is shown.
-String? awakenTurn(Sim sim, Oath oath, List<Map<String, Object?>> events) {
+String? awakenTurn(
+  Sim sim,
+  Oath oath,
+  List<Map<String, Object?>> events, {
+  bool wildfire = false,
+}) {
   if (!events.any((e) => e['type'] == 'turn_started')) return null;
   final foe = sim.enemy;
   if (foe == null) return null;
   final low = (foe['hp'] as int) * 2 <= (foe['max_hp'] as int);
   String? notice;
-  if (foe['boss'] == true && low && foe['act'] == null) {
+  if (foe['boss'] == true &&
+      (low || (wildfire && sim.turn >= 2)) &&
+      foe['act'] == null) {
     final act = secondAct(foe);
     if (act != null) {
       foe['act'] = act.name;

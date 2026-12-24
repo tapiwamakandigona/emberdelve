@@ -1100,7 +1100,7 @@ class GameController extends ChangeNotifier {
       }
     }
     if (hunt?.awake == true && cmd['type'] == 'end_turn') {
-      flash = awakenTurn(sim!, hunt!.relic, events) ?? flash;
+      flash = awakenTurn(sim!, hunt!.relic, events, wildfire: hunt!.wild) ?? flash;
     }
     recordCombatStats(events);
     // v0.8.0 share trace: observed BEFORE _bankRun/_autosave so a terminal

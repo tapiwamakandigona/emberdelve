@@ -124,3 +124,9 @@ Use the circle primitive for the Sunken City radial glow. Twenty focused tests p
 Added 22 character signatures, relic and Nova multipliers, banking through encounters, defensive Burn, per-character records, a glowing die, impact effects and Battle Plan math. Classic remains the default. No sealed sim changes. [Rules, research and nine replay captures](docs/wildfire/README.md).
 
 Manual Warden Normal 48 won against the Colossus in one turn with a 98 hit followed by 8 and 2. Replayed the decisions through the Flutter test harness. The 28 focused checks passed including the replay and 66 automated character / oath runs reaching a win or loss. Analyzer clean on lib and wildfire_test. Android, localization, frequency of boss skips and replay interest still need evaluation.
+
+## Wildfire · Two crowns
+
+VERIFIED Gambler 73 with Glass Fang and Runesmith 91 with Cinder Moth. Manual Flutter runs and revised campaign replays both won on turn two. Kingsfall staggered at 1 HP after a 97 hit. Litany fell to a planned 111. Added visible first-turn Crown Guard and second-turn boss acts, Furnace, Chorus, Spire, tiered contact animation and accurate boss journal previews. Fixed the title drift and intent overlap found in testing. Classic and sealed simulation unchanged.
+
+All 84 focused checks passed, including two local replays, layout, motion and the 66-pair roster check. Analyzer clean on lib and both Wildfire test files. [Evidence and paired sample](docs/wildfire/crown/) shows phase two in 70 then 89 of 89 boss encounters over 96 runs per build. Wins 87 then 88. Still need human difficulty, translation and physical device checks.

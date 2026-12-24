@@ -1,5 +1,7 @@
 # Wildfire · A two that hit for 98
 
+> [Crown update](crown/) adds three more combinations and new boss rules. The Warden example below predates those changes.
+
 Start a fresh full campaign. In the boon menu, open **Relics + Wildfire**, switch on **Wildfire** and pick a relic. Classic play remains the default. Shared seeds keep their original rules.
 
 ## The decision on each roll

@@ -40,26 +40,33 @@ extension _CombatTrayBand on _CombatScreenState {
                         !combos.hasStraight) {
                       return const SizedBox.shrink();
                     }
+                    final chord = widget.c.hunt?.wild == true ? harmony(combos) : null;
                     final badges = <({String label, IconData icon, Color color})>[
                       if (combos.pairs.isNotEmpty)
                         (
-                          label: tr(
-                            context,
-                            'PAIR +{bonus}',
-                            args: {'bonus': combos.pairs.length * 2},
-                          ),
+                          label: chord != null && chord.chorus > 0
+                              ? 'CHORUS +${combos.pairs.length * 2 * (1 + chord.chorus)}'
+                              : tr(
+                                  context,
+                                  'PAIR +{bonus}',
+                                  args: {'bonus': combos.pairs.length * 2},
+                                ),
                           icon: Icons.auto_awesome,
                           color: EmberColors.gold,
                         ),
                       if (combos.hasTriple)
                         (
-                          label: tr(context, 'TRIPLE · BURN'),
+                          label: chord != null && chord.furnace > 0
+                              ? 'FURNACE · BURN'
+                              : tr(context, 'TRIPLE · BURN'),
                           icon: Icons.local_fire_department,
                           color: EmberColors.ember,
                         ),
                       if (combos.hasStraight)
                         (
-                          label: tr(context, 'STRAIGHT · FREE REROLL'),
+                          label: chord != null && chord.spire > 0
+                              ? 'SPIRE +4 · FREE REROLL'
+                              : tr(context, 'STRAIGHT · FREE REROLL'),
                           icon: Icons.bolt,
                           color: EmberColors.success,
                         ),

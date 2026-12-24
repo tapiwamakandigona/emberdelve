@@ -151,7 +151,11 @@ extension _CombatStageBand on _CombatScreenState {
               if (_burstId > 0 && !Motion.instance.reduced)
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: _Firebreak(key: ValueKey(_burstId), block: _burstBlock),
+                    child: _Firebreak(
+                      key: ValueKey(_burstId),
+                      block: _burstBlock,
+                      charge: _burstCharge,
+                    ),
                   ),
                 ),
               Positioned.fill(
@@ -904,7 +908,11 @@ extension _CombatStageBand on _CombatScreenState {
                           Positioned(
                             key: ValueKey('help-slot-${help.id}'),
                             left: Space.s,
-                            right: Space.s,
+                            // Leave the intent visible while explaining it.
+                            right: math.min(
+                              box.maxWidth * .46,
+                              math.max(128.0, _badgeSeen.width) + Space.s,
+                            ),
                             top: Space.xs,
                             child: IgnorePointer(
                               child: _victoryClear(

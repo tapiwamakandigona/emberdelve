@@ -154,12 +154,33 @@ void vent(Sim s, int bonus) {
   foe['burn'] = (foe['burn'] as int? ?? 0) + 3;
 }
 
+/// A boss gets one turn of visible guard. Never truncate damage or
+/// interrupt an assignment, even a turn-one kill.
+int crownGuard(int hp, Oath oath) =>
+    max(0, hp ~/ 4 - (oath == Oath.fang ? 5 : 0));
+
+/// Bonuses belong to specific faces, including on a reroll. Never
+/// transfer a high die's reward to another die after it was spent.
+typedef Harmony = ({int furnace, int chorus, int spire});
+Harmony harmony(ComboResult combo) => (
+  furnace: combo.triples.any((t) => t.dice.length >= 4) ? 6 : 0,
+  chorus: combo.hasTriple && combo.pairs.isNotEmpty ? 2 : 0,
+  spire: (combo.straight?.length ?? 0) >= 5 ? 4 : 0,
+);
+
 /// Apply only after the engine rebuilds combo_bonus. The planner, live
-/// resolution and resumed saves all see the same single, already priced die.
+/// resolution and resumed saves all see the same per-die totals.
 void wildfire(Sim s, Hunt h, List<Map<String, Object?>> events) {
   if (!h.wild || !h.awake) return;
   bool has(String type) => events.any((e) => e['type'] == type);
-  if (has('encounter_started')) h.clearHand();
+  if (has('encounter_started')) {
+    h.clearHand();
+    final boss = s.enemy;
+    if (boss != null && boss['boss'] == true) {
+      boss['block'] =
+          (boss['block'] as int) + crownGuard(boss['max_hp'] as int, h.relic);
+    }
+  }
   for (final e in events) {
     if (e['type'] == 'die_assigned') {
       h.played = true;
@@ -181,12 +202,25 @@ void wildfire(Sim s, Hunt h, List<Map<String, Object?>> events) {
   }
   final reroll = has('risky_reroll') || has('reroll_used');
   if (!has('dice_rolled') && !reroll) return;
-  if (h.spent) return;
+
   final p = s.player;
   final faces = (p['rolled'] as List).cast<int>();
   final assigned = p['assigned'] as Map;
   final maxima = (p['rolled_max'] as List).where((v) => v == true).length;
   final combo = detectCombos(faces);
+  final chord = harmony(combo);
+  final bonus = (p['combo_bonus'] as List).cast<int>();
+  if (chord.chorus > 0) {
+    for (final pair in combo.pairs) {
+      for (final die in pair.dice) {
+        bonus[die - 1] += chord.chorus;
+      }
+    }
+  }
+  if (chord.spire > 0) {
+    bonus[faces.indexOf(combo.straight!.high)] += chord.spire;
+  }
+  if (h.spent) return;
   if (!reroll) h.openingBlock = p['block'] as int;
   final skill = signature(
     s.run!['character'] as String,
@@ -214,12 +248,17 @@ void wildfire(Sim s, Hunt h, List<Map<String, Object?>> events) {
   h.charged = 0;
   h.bonus = 0;
   h.chain = '';
-  if (skill.power == 0 || target == 0) return;
+  final base = min(12, skill.power + chord.furnace);
+  if (base == 0 || target == 0) return;
+  final source = chord.furnace == 0
+      ? skill.name
+      : skill.power == 0
+      ? 'Furnace'
+      : '${skill.name} + Furnace';
   h.charged = target;
-  h.bonus = min(96, skill.power * factor);
+  h.bonus = min(96, base * factor);
   h.chain =
-      '${skill.name} ${skill.power}${doubleOath ? " ×2 oath" : ""}${nova ? " ×2 nova" : ""}${h.bankLevel > 0 ? " ×${1 << h.bankLevel} bank" : ""}';
-  if (skill.power * factor > h.bonus) h.chain += ' (cap 96)';
-  final bonus = (p['combo_bonus'] as List).cast<int>();
+      '$source $base${doubleOath ? " ×2 oath" : ""}${nova ? " ×2 nova" : ""}${h.bankLevel > 0 ? " ×${1 << h.bankLevel} bank" : ""}';
+  if (base * factor > h.bonus) h.chain += ' (cap 96)';
   bonus[target - 1] += h.bonus;
 }

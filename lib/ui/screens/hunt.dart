@@ -245,9 +245,10 @@ String _moveName(Map move) {
 }
 
 /// Use the encounter's public, scaled pattern, including charge interruptions.
-List<String> _rhythm(Map foe) {
+List<String> _rhythm(Map foe, Act? upcoming) {
   final pattern = foe['pattern'] as List?;
   final now = _moveName(foe['intent'] as Map? ?? const {});
+  if (upcoming != null) return [now, ...upcoming.moves.take(2).map(_moveName)];
   if (pattern == null || pattern.isEmpty) return [now];
   final i = (foe['pattern_index'] as int? ?? 1) % pattern.length;
   return [
@@ -288,6 +289,9 @@ void _fieldNotes(BuildContext context, GameController c) {
   final foe = c.sim?.enemy;
   if (foe == null) return;
   final hunt = c.hunt;
+  final upcoming = hunt?.wild == true && foe['boss'] == true && foe['act'] == null
+      ? secondAct(foe)
+      : null;
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: EmberColors.bg,
@@ -323,15 +327,17 @@ void _fieldNotes(BuildContext context, GameController c) {
               ),
               Text(foe['act_tip'] as String, style: EmberText.body),
             ] else ...[
-              Text(_challenge(foe), style: EmberText.body),
+              if (upcoming == null) Text(_challenge(foe), style: EmberText.body),
               if (hunt?.awake == true && foe['boss'] == true)
                 Text(
-                  'At half HP the next turn opens with ${secondAct(foe)?.name}. The pattern below changes.',
+                  upcoming != null
+                      ? 'Crown guard lasts one turn. Turn 2 opens with ${upcoming.name}. ${upcoming.tip}'
+                      : 'At half HP the next turn opens with ${secondAct(foe)?.name}. The pattern below changes.',
                   style: EmberText.bodyDim,
                 ),
             ],
             const SizedBox(height: 18),
-            for (final (i, move) in _rhythm(foe).indexed)
+            for (final (i, move) in _rhythm(foe, upcoming).indexed)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(

@@ -26,16 +26,20 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      tr(context, enemy['name'] as String),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: EmberText.h2.copyWith(
-                        color: enemy['boss'] == true
-                            ? EmberColors.kindBoss
-                            : enemy['elite'] == true
-                            ? EmberColors.kindElite
-                            : EmberColors.textPrimary,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        tr(context, enemy['name'] as String),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: EmberText.h2.copyWith(
+                          color: enemy['boss'] == true
+                              ? EmberColors.kindBoss
+                              : enemy['elite'] == true
+                              ? EmberColors.kindElite
+                              : EmberColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -58,19 +62,23 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                     listenable: _diceBand,
                     builder: (context, _) {
                       final live = widget.c.sim;
-                      if (live?.player['rolled'] == null ||
-                          _rerollMode || _encounterOver) {
-                        return const SizedBox.shrink();
-                      }
-                      return TextButton(
-                        key: const ValueKey('battle-plan'),
-                        onPressed: _busy || _playingPlan ? null : _openPlan,
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          minimumSize: const Size(48, 28),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      // Keep the title at the same size throughout the turn.
+                      return Visibility(
+                        visible: live?.player['rolled'] != null &&
+                            !_rerollMode && !_encounterOver,
+                        maintainSize: true,
+                        maintainState: true,
+                        maintainAnimation: true,
+                        child: TextButton(
+                          key: const ValueKey('battle-plan'),
+                          onPressed: _busy || _playingPlan ? null : _openPlan,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(48, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Plan'),
                         ),
-                        child: const Text('Plan'),
                       );
                     },
                   ),
@@ -117,6 +125,8 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                     : EmberColors.danger,
                 label: enemy['act'] != null
                     ? 'II • ${enemy["act"]} • TURN ${h.turn}'
+                    : widget.c.hunt?.wild == true && enemy['boss'] == true
+                    ? 'CROWN GUARD • PHASE II NEXT'
                     : inTheRed(enemyHp, enemy['max_hp'] as int)
                     ? 'ENEMY HP · NEARLY SPENT · TURN ${h.turn}'
                     : 'ENEMY HP · TURN ${h.turn}',

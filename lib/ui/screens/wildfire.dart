@@ -82,6 +82,12 @@ class _WildGuide extends StatelessWidget {
             'Lowest die gets the bonus. Rerolls recalculate it. Spend another die but leave the charge unused to bank ×2, ×4, then ×8. Limit +96. Block with a charge of +8 or more to add 3 burn.',
             style: EmberText.bodyDim,
           ),
+          const Text(
+            'Furnace • Four alike add 6 before the base cap.\n'
+            'Chorus • With a triple, each pair die gets +3 instead of +1.\n'
+            'Spire • A straight of five or more adds 4 to the first die showing its highest number.',
+            style: EmberText.bodyDim,
+          ),
           Text(
             h.spent
                 ? 'Spent +${h.bonus}'
@@ -223,7 +229,8 @@ class _WildPlan extends StatelessWidget {
 }
 
 class _Firebreak extends StatelessWidget {
-  const _Firebreak({super.key, required this.block});
+  const _Firebreak({super.key, required this.block, required this.charge});
+  final int charge;
   final bool block;
   @override
   Widget build(BuildContext context) => RepaintBoundary(
@@ -231,13 +238,14 @@ class _Firebreak extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 930),
       builder: (context, t, _) =>
-          ClipRect(child: CustomPaint(painter: _Burst(t, block))),
+          ClipRect(child: CustomPaint(painter: _Burst(t, block, charge))),
     ),
   );
 }
 
 class _Burst extends CustomPainter {
-  const _Burst(this.t, this.block);
+  const _Burst(this.t, this.block, this.charge);
+  final int charge;
   final double t;
   final bool block;
   @override
@@ -245,7 +253,7 @@ class _Burst extends CustomPainter {
     if (t >= 1) return;
     final color = block ? const Color(0xff6feaff) : const Color(0xffff70be);
     final origin = Offset(size.width * (block ? .20 : .80), size.height * .60);
-    final v = ((t - (block ? 0 : .19)) / .81).clamp(0.0, 1.0);
+    final v = t;
     if (v == 0) return;
     final reach = math.min(size.width * .35, size.height * .8);
     final radius = reach * Curves.easeOutCubic.transform(v);
@@ -255,6 +263,46 @@ class _Burst extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..color = color.withValues(alpha: .85 * fade)
       ..strokeWidth = 4 * fade;
+    // Match the contact frame. A shield knits inward, an attack splits
+    // outward. At the upper tiers a second ring of faceted shards follows.
+    canvas.save();
+    canvas.translate(origin.dx, origin.dy);
+    final facets = block ? 6 : 8;
+    final step = 2 * math.pi / facets;
+    final span = block ? reach * (.40 + .58 * fade) : radius * 1.08;
+    final turn = (block ? -1 : 1) * fade * .55 - math.pi / 2;
+    final path = Path();
+    for (int i = 0; i < facets; i++) {
+      final p = Offset.fromDirection(i * step + turn, span);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: .23 * fade));
+    canvas.drawPath(path, ink);
+    if (charge >= 48) {
+      final n = charge >= 96 ? 12 : 6;
+      final shimmer = math.sin(math.pi * v);
+      for (int i = 0; i < n; i++) {
+        final ray = Offset.fromDirection(2 * math.pi * i / n + turn);
+        final normal = Offset(-ray.dy, ray.dx);
+        final center = ray * (radius * (i.isEven ? .95 : .72));
+        final a = ray * (reach * .18 * shimmer);
+        final b = normal * (reach * .05 * shimmer);
+        final gem = Path()
+          ..addPolygon([center + a, center + b, center - a, center - b], true);
+        canvas.drawPath(
+          gem,
+          Paint()
+            ..color = (i.isEven ? const Color(0xffffdf77) : Colors.white)
+                .withValues(alpha: 1 - v),
+        );
+      }
+    }
+    canvas.restore();
     canvas.drawCircle(origin, radius, ink);
     ink
       ..color = const Color(0xffffe6a3).withValues(alpha: fade)
@@ -272,5 +320,6 @@ class _Burst extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Burst old) => old.t != t || old.block != block;
+  bool shouldRepaint(_Burst old) =>
+      old.t != t || old.block != block || old.charge != charge;
 }

@@ -143,6 +143,7 @@ class _CombatScreenState extends State<CombatScreen> {
   bool _playingPlan = false;
   int _burstId = 0;
   bool _burstBlock = false;
+  int _burstCharge = 0;
   int _chargeFor(int die) {
     final h = widget.c.hunt;
     return h != null && h.wild && h.charged == die ? h.bonus : 0;
@@ -151,6 +152,7 @@ class _CombatScreenState extends State<CombatScreen> {
   void _burst(int charge, bool block) {
     if (charge < 16 || Motion.instance.reduced) return;
     _ui(() {
+      _burstCharge = charge;
       _burstBlock = block;
       _burstId++;
       _contactTick.value++;
@@ -771,15 +773,17 @@ class _CombatScreenState extends State<CombatScreen> {
   /// pair/triple/straight get distinct call-outs over the dice tray; ignite
   /// flames the enemy; straight announces the earned free reroll.
   void _announceCombos(List<Map<String, Object?>> events) {
+    final wild = widget.c.hunt?.wild == true;
+    final chorus = wild && events.any((e) => e['type'] == 'combo_triple');
     for (final e in events) {
       switch (e['type']) {
         case 'combo_pair':
-          _note('PAIR +${e['bonus']}', icon: Icons.casino);
+          _note(chorus ? 'CHORUS +6' : 'PAIR +${e['bonus']}', icon: Icons.casino);
           break;
         case 'combo_triple':
           // Ignite is announced by burn_applied (it only fires when the sim
           // actually applies burn) — claiming IGNITE here would exaggerate.
-          _note('TRIPLE!', color: EmberColors.danger, icon: Icons.casino);
+          _note(wild && (e['count'] as int) >= 4 ? 'FURNACE!' : 'TRIPLE!', color: EmberColors.danger, icon: Icons.casino);
           break;
         case 'burn_applied':
           _note(
@@ -791,7 +795,7 @@ class _CombatScreenState extends State<CombatScreen> {
           break;
         case 'combo_straight':
           _note(
-            'STRAIGHT!',
+            wild && (e['length'] as int) >= 5 ? 'SPIRE +4' : 'STRAIGHT!',
             color: EmberColors.kindElite,
             icon: Icons.trending_up,
           );
@@ -1047,7 +1051,6 @@ class _CombatScreenState extends State<CombatScreen> {
       widget.c.tourMoment(TourMoment.actionSpent);
       _assignedValue[da['die'] as int] = da['value'] as int;
       // LFP-2a: the die visibly travels to the verb it was spent on.
-      _burst(charge, false);
       _spawnGhost(assignedDie, 'attack', da['value'] as int, ghostFrom);
     }
     final dmg = _find(events, 'damage_dealt');
@@ -1071,6 +1074,7 @@ class _CombatScreenState extends State<CombatScreen> {
     });
     await _sleep(_pace(plan.travelMs));
     if (!mounted) return;
+    _burst(charge, false);
     _present([
       dmg,
       ...events.where((e) => e['type'] == 'charge_broken'),
