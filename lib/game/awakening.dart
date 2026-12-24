@@ -3,11 +3,10 @@ import '../sim/sim.dart';
 
 extension Gift on Oath {
   String get power => switch (this) {
-    Oath.fang =>
-      'At half foe HP or less, start each turn by breaking up to 10 guard.',
-    Oath.shield => 'Fully block a hit to start next turn with 5 extra block.',
+    Oath.fang => 'Break 5 guard each turn, or 10 at half foe HP or less.',
+    Oath.shield => 'Fully block a hit to start next turn with 4 extra block.',
     Oath.moth =>
-      'When burn ticks, gain a free reroll next turn. Does not stack.',
+      'Burn ticks grant a free reroll. Already free? Gain 4 block instead.',
   };
 }
 
@@ -114,24 +113,43 @@ String? awakenTurn(Sim sim, Oath oath, List<Map<String, Object?>> events) {
     }
   }
   final player = sim.player;
+  // Smaller pools can shelter in the rubble raised by the Colossus.
+  // Calculate before Fang so its guard break never consumes the cover.
+  if (foe['id'] == 'ashen_colossus' && player['dice'] is List) {
+    final cover = rubbleCover(
+      (player['dice'] as List).length,
+      foe['block'] as int,
+    );
+    if (cover > 0) {
+      player['block'] = (player['block'] as int) + cover;
+      notice ??= 'Rubble • +$cover block';
+    }
+  }
   switch (oath) {
     case Oath.fang:
-      final amount = (foe['block'] as int).clamp(0, 10);
-      if (low && amount > 0) {
+      final amount = (foe['block'] as int).clamp(0, low ? 10 : 5);
+      if (amount > 0) {
         foe['block'] = (foe['block'] as int) - amount;
         notice ??= 'Glass Fang • Broke $amount guard';
       }
     case Oath.shield:
       if (events.any(oath.accepts)) {
-        player['block'] = (player['block'] as int) + 5;
-        notice ??= 'Mirror Shell • +5 block';
+        player['block'] = (player['block'] as int) + 4;
+        notice ??= 'Mirror Shell • +4 block';
       }
     case Oath.moth:
-      if (player['free_reroll'] != true &&
-          events.any((e) => e['type'] == 'burn_tick')) {
+      if (events.any((e) => e['type'] == 'burn_tick')) {
+        if (player['free_reroll'] == true) {
+          player['block'] = (player['block'] as int) + 4;
+          return notice ?? 'Cinder Moth • +4 block';
+        }
         player['free_reroll'] = true;
         notice ??= 'Cinder Moth • Free reroll';
       }
   }
   return notice;
 }
+
+int rubbleLimit(int dice) => (8 - dice).clamp(0, 3) * 4;
+int rubbleCover(int dice, int guard) =>
+    (guard ~/ 2).clamp(0, rubbleLimit(dice));

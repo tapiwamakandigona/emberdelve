@@ -106,3 +106,9 @@ Use the circle primitive for the Sunken City radial glow. Twenty focused tests p
 - Fresh full campaigns can pair one of three powers with boss-specific second cycles. Existing intents resolve before the switch. Fixed and shared runs remain classic. See docs/oaths for the Warden comparison, limitations and screenshots.
 - VERIFIED Flutter test-engine campaign playback with automated controller decisions and UI taps. Warden seed 41 beat Kingsfall in five boss turns with 17 HP remaining. All eight cycles occurred across 24 awakened campaigns. Compare other characters before balancing.
 - VERIFIED 18 focused tests plus two play harnesses passed. Rechecked all four awakening tests after strengthening the save/restore and guard assertions. Analysis clean for lib and the new test. Toast placement now clears oath and journal controls on all three tested sizes. Device and localization review pending.
+
+## Seed 48 • Rubble and relic tuning
+
+- VERIFIED manual controller runs using the Flutter test engine. Normal Warden with Mirror Shell won in three boss turns on the combat route before tuning and seven turns on the six-die event route after tuning. See docs/oaths for screenshots, routes and paired results.
+- Added guard-dependent cover for small awakened pools against the Colossus. Made Fang useful earlier, trimmed Shell to four and converted redundant Moth rerolls into block. No changes to sealed files, purchases or classic rules.
+- VERIFIED 256 before/after pairs, all 64 classic rows identical. The spread between highest and lowest awakened wins narrowed from ten to six. Sixteen focused tests plus manual replay passed. Analysis clean for lib and awakening tests. More manual character testing and device review pending.

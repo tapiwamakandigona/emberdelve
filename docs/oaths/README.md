@@ -38,3 +38,28 @@ The transition happens once at the next turn boundary after a boss survives at h
 | 48 | Ashen Colossus | Landslide | 0 | 0 | 0 | 0 |
 
 Cells are remaining HP. Zero means a loss. Moth died before the boss on 43 and 47. All eight phase changes occurred in the Fang and Shell runs. This is a small deterministic regression sample with one strategy. Test other characters, manual reroll choices and short-handed charge breaks before tuning.
+
+## Seed 48 • Why the Colossus won
+
+VERIFIED two manual Normal Warden campaigns through the Flutter test engine. I issued individual controller commands, including route, build, assignment order and rerolls. No automated move policy in these runs. Screens captured from GameRoot at selected states. The second route was replayed from the same opening commands after correcting the harness rest shortcut.
+
+| Before • 11 dice | Before • 1 HP left on the boss | After • six-die cover | After • victory |
+| --- | --- | --- | --- |
+| ![Opening](opening48.png) | ![Landslide](finish48.png) | ![Cover](journal48.png) | ![Win](smallWin48.png) |
+
+- Before tuning I took Steady Hand, Mirror Shell and Twin Bellows, then fought through nodes 5, 7, 9, 12, 16, 19 and 21. The Kiln Golem paid out Fury. Eleven dice let me block the 31-point hit exactly while attacking. Burn left one HP. I won on turn three with 31/32 HP.
+- The greedy Warden chose nodes 3, 7, 11, 15, 18, 20, 22 and 25. One fight, four events, a shop and a rest left six dice including attack-only and block-only faces. The Shell run entered with 33 HP. Enemy guard absorbed the offensive window. Turns two and three cost 4 and 15 HP, then turn five cost 7. Shell never triggered. Phase two arrived at 7 HP and 17 block against 31 damage.
+- After tuning I followed those same nodes with Mirror Shell and Twin Bellows, buying Blade. I chose different actions and arrived with 35 HP. Rubble added eight block after the guard turns. I took 14 damage from the 40-point blow and finished on turn seven with 21 HP. The controlled comparison below separates the balance change from my play.
+
+### Paired automated checks
+
+Normal, seeds 41–56, same greedy policy on both versions. Each cell shows wins before and after out of 16. [All 256 pairs](balance.csv) include remaining health, last enemy, last turn and pool. Negative enemy HP denotes overkill. These are regression checks for a single policy.
+
+| Delver | Classic | Glass Fang | Mirror Shell | Cinder Moth |
+| --- | --- | --- | --- | --- |
+| Warden | 14 → 14 | 14 → 14 | 14 → 15 | 11 → 13 |
+| Kindler | 10 → 10 | 10 → 11 | 11 → 12 | 8 → 12 |
+| Gambler | 8 → 8 | 7 → 8 | 11 → 10 | 8 → 8 |
+| Runesmith | 11 → 11 | 11 → 10 | 12 → 12 | 11 → 12 |
+
+Rubble grants half the raised guard rounded down, capped at four per missing die below eight and twelve total. It applies before Fang. Fang now breaks five guard early and ten at half health. Shell grants four after a perfect block. Moth turns a redundant free reroll into four block. Classic rows matched exactly. Seed 48 went from zero to four wins across twelve awakened combinations. The Warden and Kindler each cleared with Shell and Moth. Gambler and Runesmith still lost with all three. Check those manually before further tuning.

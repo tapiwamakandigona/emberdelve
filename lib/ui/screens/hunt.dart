@@ -338,6 +338,13 @@ void _fieldNotes(BuildContext context, GameController c) {
                   ],
                 ),
               ),
+            if (hunt?.awake == true &&
+                foe['id'] == 'ashen_colossus' &&
+                rubbleLimit((c.sim!.player['dice'] as List).length) > 0)
+              Text(
+                'Rubble • When the Colossus raises guard, take half as block next turn. Your pool can shelter for up to ${rubbleLimit((c.sim!.player["dice"] as List).length)} block.',
+                style: EmberText.bodyDim,
+              ),
             if (foe['intent']['kind'] == 'charge')
               Text(
                 'To stagger now, deal ${(foe["block"] as int) + (foe["intent"]["threshold"] as int) - (foe["charge_taken"] as int? ?? 0)} damage with dice, including ${foe["block"]} guard.',

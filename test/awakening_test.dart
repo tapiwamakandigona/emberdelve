@@ -66,14 +66,41 @@ void main() {
         {'type': 'enemy_attacked', 'blocked': 8, 'damage': damage},
       ]);
     }
-    expect(s.player['block'], 7);
+    expect(s.player['block'], 6);
     final tick = <Map<String, Object?>>[
       {'type': 'burn_tick'},
       {'type': 'turn_started'},
     ];
     awakenTurn(s, Oath.moth, tick);
     expect(s.player['free_reroll'], true);
-    expect(awakenTurn(s, Oath.moth, tick), isNull);
+    expect(s.player['block'], 6);
+    expect(awakenTurn(s, Oath.moth, tick), contains('+4 block'));
+    expect(s.player['block'], 10);
+    expect(s.player['free_reroll'], true);
+  });
+  test('Rubble depends on actual guard and pool size, before Fang', () {
+    expect(rubbleCover(4, 26), 12);
+    expect(rubbleCover(6, 26), 8);
+    expect(rubbleCover(7, 26), 4);
+    expect(rubbleCover(8, 26), 0);
+    expect(rubbleCover(11, 26), 0);
+    expect(rubbleCover(6, 5), 2);
+    expect(rubbleCover(6, 0), 0);
+    final s = Sim(1)
+      ..enemy = {'id': 'ashen_colossus', 'hp': 85, 'max_hp': 112, 'block': 10};
+    s.player['dice'] = List.filled(6, 'd6');
+    s.player['block'] = 2;
+    awakenTurn(s, Oath.fang, [
+      {'type': 'turn_started'},
+    ]);
+    expect(s.player['block'], 7);
+    expect(s.enemy!['block'], 5);
+    s.enemy!['id'] = 'slag_regent';
+    awakenTurn(s, Oath.fang, [
+      {'type': 'turn_started'},
+    ]);
+    expect(s.player['block'], 7);
+    expect(s.enemy!['block'], 0);
   });
   test(
     'Warden campaign resolves the advertised intent before Kingsfall',
