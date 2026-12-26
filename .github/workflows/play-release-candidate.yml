@@ -1,0 +1,66 @@
+name: Play release candidate
+on:
+  push:
+    branches: ['release-prep/eternal-descent']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.9'
+          cache: true
+      - name: Prefer the Maven Central mirror on this runner
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/central-mirror.gradle" <<'EOF'
+          def preferCentralMirror = { repos ->
+              def mirror = repos.maven {
+                  url = "https://maven-central.storage-download.googleapis.com/maven2"
+                  content { excludeGroupByRegex("com[.]android([.].*)?"); excludeGroupByRegex("com[.]google[.]android([.].*)?") }
+              }
+              repos.remove(mirror)
+              repos.addFirst(mirror)
+          }
+          gradle.beforeSettings { settings ->
+              preferCentralMirror(settings.pluginManagement.repositories)
+              settings.pluginManagement.repositories.google()
+              settings.pluginManagement.repositories.gradlePluginPortal()
+              preferCentralMirror(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.beforeProject { project ->
+              preferCentralMirror(project.buildscript.repositories)
+          }
+          EOF
+      - name: Assemble playtest
+        run: |
+          # Use the checked-in package, Firebase and Play configuration.
+          sed -i '/^[[:space:]]*mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }' android/build.gradle.kts
+          flutter pub get
+          flutter build appbundle --release --build-name=0.200.0 --build-number=224
+          mkdir -p out
+          cp build/app/outputs/bundle/release/app-release.aab out/emberdelve-eternal-descent.aab
+      - name: Strip temporary signing and validate bundle
+        env:
+          RELEASE_FILE: out/emberdelve-eternal-descent.aab
+        run: |
+          curl --retry 3 -fsSL https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$RUNNER_TEMP/bundletool.jar"
+          python3 tools-play-release-check.py "$RELEASE_FILE" "$RUNNER_TEMP/bundletool.jar"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emberdelve-eternal-descent-release-candidate
+          path: |
+            out/emberdelve-eternal-descent.aab
+            out/validation.txt
+          if-no-files-found: error
+          retention-days: 14
