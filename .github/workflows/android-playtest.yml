@@ -19,6 +19,24 @@ jobs:
         with:
           flutter-version: '3.44.9'
           cache: true
+      - name: Prefer the Maven Central mirror on this runner
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/central-mirror.gradle" <<'EOF'
+          def preferCentralMirror = { repos ->
+              def mirror = repos.maven {
+                  url = "https://maven-central.storage-download.googleapis.com/maven2"
+                  content { excludeGroupByRegex("com[.]android([.].*)?"); excludeGroupByRegex("com[.]google[.]android([.].*)?") }
+              }
+              repos.remove(mirror)
+              repos.addFirst(mirror)
+          }
+          gradle.beforeSettings { settings -> preferCentralMirror(settings.pluginManagement.repositories) }
+          gradle.beforeProject { project ->
+              preferCentralMirror(project.buildscript.repositories)
+              preferCentralMirror(project.repositories)
+          }
+          EOF
       - name: Assemble playtest
         run: |
           sed -i '/id("com.google.gms.google-services")/d; s/applicationId = "com.tsorostudios.emberdelve"/applicationId = "com.tsorostudios.emberdelve.playtest"/' android/app/build.gradle.kts
