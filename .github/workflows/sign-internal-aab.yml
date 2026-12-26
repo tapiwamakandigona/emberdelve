@@ -1,0 +1,47 @@
+name: Sign Emberdelve internal bundle
+on:
+  push:
+    branches: ['release-prep/sign-emberdelve-224']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51986834968
+          github-token: ${{ github.token }}
+          name: emberdelve-eternal-descent-release-candidate
+          path: candidate
+      - name: Sign the verified candidate with Emberdelve's existing upload key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/upload.keystore"' EXIT
+          test -n "$KS_B64" && test -n "$KS_PASS" && test -n "$KS_ALIAS"
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          printf '%s  %s\n' 1b9adafd7df0dba312ca23abb1337a9aaa8d4ee742743fc5e78ceb847f0cef4d candidate/emberdelve-eternal-descent.aab | sha256sum --check
+          jarsigner -keystore "$RUNNER_TEMP/upload.keystore" -storepass:env KS_PASS -keypass:env KS_PASS -digestalg SHA-256 -signedjar "$RUNNER_TEMP/Emberdelve-224.aab" candidate/emberdelve-eternal-descent.aab "$KS_ALIAS"
+          jarsigner -verify "$RUNNER_TEMP/Emberdelve-224.aab" | tee "$RUNNER_TEMP/verify.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/verify.txt"
+          ! grep -i 'unsigned entries' "$RUNNER_TEMP/verify.txt"
+          keytool -printcert -jarfile "$RUNNER_TEMP/Emberdelve-224.aab" | grep SHA256
+          openssl cms -encrypt -binary -aes-256-cbc -in "$RUNNER_TEMP/Emberdelve-224.aab" -outform DER -out Emberdelve-224.aab.cms .github/emberdelve-transfer.crt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emberdelve-224-encrypted-transfer
+          path: Emberdelve-224.aab.cms
+          retention-days: 1
+          if-no-files-found: error
