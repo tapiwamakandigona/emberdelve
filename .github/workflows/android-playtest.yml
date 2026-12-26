@@ -33,6 +33,8 @@ jobs:
           }
           gradle.beforeSettings { settings ->
               preferCentralMirror(settings.pluginManagement.repositories)
+              settings.pluginManagement.repositories.google()
+              settings.pluginManagement.repositories.gradlePluginPortal()
               preferCentralMirror(settings.dependencyResolutionManagement.repositories)
           }
           gradle.beforeProject { project ->
