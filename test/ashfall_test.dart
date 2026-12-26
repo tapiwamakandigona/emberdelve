@@ -211,7 +211,7 @@ void main() {
       expect(def.frameW % def.pixelScale, 0, reason: def.id);
       expect(def.frameH % def.pixelScale, 0, reason: def.id);
     }
-    expect(meta.sheet('flue_crawler')!.pixelScale, 3);
+    expect(meta.sheet('flue_crawler')!.pixelScale, 2);
     expect(meta.sheet('kiln_golem')!.pixelScale, 2);
     expect(meta.sheet('kindler')!.pixelScale, 1);
   });

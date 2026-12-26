@@ -64,7 +64,11 @@ class BoonScreen extends StatelessWidget {
                           horizontal: Space.l,
                         ),
                         children: [
-                          SizedBox(height: short ? Space.s : Space.xl),
+                          if (_roomHeight(context, tall: 120) case final tall
+                              when tall > 0)
+                            _RoomArt(c.inDeep ? 'deep' : 'boon', height: tall)
+                          else
+                            SizedBox(height: short ? Space.s : Space.xl),
                           const Text(
                             'Choose a boon',
                             style: EmberText.h1,
@@ -91,7 +95,9 @@ class BoonScreen extends StatelessWidget {
                             child: SmolderIn(
                               duration: const Duration(milliseconds: 700),
                               child: Text(
-                                rumorForSeed(c.sim!.runSeed),
+                                c.inDeep
+                                    ? 'Somewhere below, Ysmere is still counting.'
+                                    : rumorForSeed(c.sim!.runSeed),
                                 key: const ValueKey('rumor-line'),
                                 style: EmberText.bodyDim,
                                 textAlign: TextAlign.center,

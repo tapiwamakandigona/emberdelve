@@ -59,18 +59,28 @@ void main() {
           );
     final boundary = boundaries.first;
 
-    Future<(double body, double empty)> sample() async {
+    // The stage behind is a painted place, so the empty zone is read at one
+    // fixed spot: only paint laid over the stage can change it there.
+    final home = tester.getRect(find.byKey(_foeKey));
+    Future<(double body, List<double> empty)> sample() async {
       final foe = tester.getRect(find.byKey(_foeKey));
       final origin = boundary.localToGlobal(Offset.zero);
       final r = foe.shift(-origin);
-      // flue_crawler's frame: the top 6 of 16 art rows are empty; the body
-      // fills the lower half. Sample well inside each zone.
-      final empty = Rect.fromLTRB(
-        r.left + r.width * 0.40,
-        r.top + r.height * 0.06,
-        r.left + r.width * 0.60,
-        r.top + r.height * 0.20,
+      final still = home.shift(-origin);
+      // Four corner patches of the resting frame. The body can lean into one
+      // or two of them; a translucent box would tint all four at once.
+      Rect patch(double x, double y) => Rect.fromLTWH(
+        still.left + still.width * x,
+        still.top + still.height * y,
+        still.width * 0.1,
+        still.height * 0.1,
       );
+      final corners = [
+        patch(0.02, 0.02),
+        patch(0.88, 0.02),
+        patch(0.02, 0.88),
+        patch(0.88, 0.88),
+      ];
       final body = Rect.fromLTRB(
         r.left + r.width * 0.40,
         r.top + r.height * 0.55,
@@ -85,9 +95,18 @@ void main() {
         data = (await image.toByteData())!;
         image.dispose();
       });
-      return (_redness(data, width, body), _redness(data, width, empty));
+      return (_redness(data, width, body), [
+        for (final c in corners) _redness(data, width, c),
+      ]);
     }
 
+    // Let the painted stage finish decoding before reading a baseline.
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     final (body0, empty0) = await sample();
     await tester.tap(fixture.button('End turn'));
     var bodyRise = 0.0;
@@ -97,7 +116,12 @@ void main() {
       if (find.byKey(_foeKey).evaluate().isEmpty) continue;
       final (body, empty) = await sample();
       if (body - body0 > bodyRise) bodyRise = body - body0;
-      if (empty - empty0 > emptyRise) emptyRise = empty - empty0;
+      // Until the blow lands: after that the whole stage shakes on purpose.
+      if (t >= 320) continue;
+      final rise = [
+        for (var i = 0; i < 4; i++) empty[i] - empty0[i],
+      ].reduce((a, b) => a < b ? a : b);
+      if (rise > emptyRise) emptyRise = rise;
     }
     expect(bodyRise, greaterThan(10), reason: 'the body heats on the wind-up');
     expect(

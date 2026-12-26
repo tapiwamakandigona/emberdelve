@@ -11,6 +11,7 @@ import '../data/dice.dart';
 import '../data/skins.dart';
 import '../data/finishes.dart';
 import '../sim/run_dice.dart';
+import 'die_material.dart';
 import 'flash_toast.dart';
 import 'theme.dart';
 
@@ -53,6 +54,9 @@ class EmberButton extends StatefulWidget {
   /// Compact vertical padding for short screens (combat action zone).
   final bool dense;
 
+  /// Three verbs in one row: slim sides and a label that scales, never wraps.
+  final bool tight;
+
   /// v0.122.0 The Spoken Delve: what a screen reader says, when the drawn
   /// label alone would be cryptic (the shop's bare-number price button).
   /// Null = speak [label], as ever.
@@ -66,6 +70,7 @@ class EmberButton extends StatefulWidget {
     this.ghost = false,
     this.icon,
     this.dense = false,
+    this.tight = false,
     this.semanticLabel,
   });
 
@@ -173,7 +178,11 @@ class _EmberButtonState extends State<EmberButton> {
                 // (MediaQuery, not LayoutBuilder: buttons sit inside
                 // IntrinsicHeight rows that ask for intrinsic sizes.)
                 padding: EdgeInsets.symmetric(
-                  horizontal: narrow ? Space.l : Space.xl,
+                  horizontal: widget.tight
+                      ? Space.s
+                      : narrow
+                      ? Space.l
+                      : Space.xl,
                   vertical: widget.dense ? Space.m : Space.l,
                 ),
                 child: Row(
@@ -188,7 +197,7 @@ class _EmberButtonState extends State<EmberButton> {
                     // When the label would not fit beside the glyph on a
                     // full-width button, the glyph steps aside and the
                     // words keep their one line. Short labels keep theirs.
-                    if (widget.icon != null && glyphFits) ...[
+                    if (widget.icon != null && glyphFits && !widget.tight) ...[
                       Icon(widget.icon, size: 18, color: fg),
                       const SizedBox(width: Space.s),
                     ],
@@ -196,12 +205,21 @@ class _EmberButtonState extends State<EmberButton> {
                     // options) wrap to a second line instead of clipping
                     // off-screen at phone widths.
                     Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        softWrap: true,
-                        style: _labelStyle(fg),
-                      ),
+                      child: widget.tight
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                style: _labelStyle(fg),
+                              ),
+                            )
+                          : Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              softWrap: true,
+                              style: _labelStyle(fg),
+                            ),
                     ),
                   ],
                 ),
@@ -986,7 +1004,11 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
     // v0.4.3 P1: cosmetic skin — a multiply tint over the cream die art plus
     // a matching pip ink. The default bone skin is the identity tint, so an
     // unskinned chip is pixel-identical to pre-skin builds.
-    final skin = finishes[widget.skin] ?? dieSkinDef(widget.skin);
+    final worn = finishes[widget.skin] ?? dieSkinDef(widget.skin);
+    // Bare bone shows what a die is made of. A skin the player chose always
+    // wins: it is theirs.
+    final material = worn.id == defaultDieSkin ? materialFor(def) : null;
+    final skin = material ?? worn;
     final Widget dieArt = skin.bodyArgb == 0xFFFFFFFF
         ? Image.asset(
             'assets/images/ui/dice/die_d${def.size}.png',
@@ -1012,7 +1034,10 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
         : glowMaxed
         ? EmberColors.gold
         : def.mods.isNotEmpty && !widget.assigned
-        ? EmberColors.kindElite.withValues(alpha: 0.5)
+        ? (material == null
+                  ? EmberColors.kindElite
+                  : Color(material.bodyArgb))
+              .withValues(alpha: 0.5)
         : null;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 120),

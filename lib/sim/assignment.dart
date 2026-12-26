@@ -4,6 +4,7 @@
 // It must stay side-effect free: callers perform mutations and emit events
 // only after an allowed result is returned.
 
+import '../data/deep.dart';
 import '../data/relics.dart';
 import 'keystones.dart';
 import 'run_dice.dart';
@@ -74,6 +75,9 @@ int _ownedRelicSum(Map? run, String hook) {
   for (final id in relicsOrder) {
     if (owned.contains(id)) total += relics[id]!.hooks[hook] ?? 0;
   }
+  for (final id in deepRelicsOrder) {
+    if (owned.contains(id)) total += deepRelics[id]!.hooks[hook] ?? 0;
+  }
   return total;
 }
 
@@ -113,7 +117,22 @@ AssignmentResolution resolveAssignment({
       : 0;
   final combo = (player['combo_bonus'] as List?)?.cast<int>();
 
-  var value = rolled[die - 1] + onMax + (combo != null ? combo[die - 1] : 0);
+  var face = rolled[die - 1];
+  if (mods['mirror'] == true) {
+    final last = player['last_face'] as int? ?? 0;
+    if (last > face) face = last;
+  }
+  var value = face + onMax + (combo != null ? combo[die - 1] : 0);
+  final twin = mods['twin'] as int? ?? 0;
+  if (twin > 0) {
+    for (var i = 0; i < rolled.length; i++) {
+      if (i != die - 1 && rolled[i] == rolled[die - 1]) {
+        value += twin;
+        break;
+      }
+    }
+  }
+  value += (player['echo'] as Map?)?['$die'] as int? ?? 0;
   if (action == 'attack') {
     value +=
         (mods['attack_bonus'] as int? ?? 0) +
@@ -185,7 +204,7 @@ AssignmentResolution resolveAssignment({
     final pool = (player['dice'] as List).cast<String>();
     final sizes = <int>{};
     for (var i = 1; i <= pool.length; i++) {
-      if (assigned['$i'] != null) {
+      if (assigned['$i'] != null && assigned['$i'] != 'keep') {
         sizes.add(resolveRunDie(run, pool[i - 1]).def.size);
       }
     }
@@ -219,6 +238,10 @@ AssignmentResolution resolveAssignment({
     value += echoBonus;
   }
 
+  // The Deep: what this foe does to the die, last of all, so the preview and
+  // the blow can never disagree.
+  value = _throughTrait(enemy, assigned, action, value);
+
   return AssignmentResolution.allowed(
     value,
     rune: triggeredRune,
@@ -228,4 +251,20 @@ AssignmentResolution resolveAssignment({
     echoBonus: echoBonus,
     keystoneHits: hits,
   );
+}
+
+int _throughTrait(Map enemy, Map assigned, String action, int value) {
+  final trait = enemy['trait'];
+  if (trait == null) return value;
+  final n = enemy['trait_n'] as int? ?? 0;
+  if (trait == FoeTrait.tax.name) {
+    if (assigned.values.any((v) => v != 'keep')) return value;
+    return value - n < 1 ? 1 : value - n;
+  }
+  if (action != 'attack') return value;
+  if (trait == FoeTrait.shell.name && value < n) {
+    return value ~/ 2 < 1 ? 1 : value ~/ 2;
+  }
+  if (trait == FoeTrait.swarm.name && value > n) return n;
+  return value;
 }

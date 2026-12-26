@@ -141,6 +141,19 @@ class _CombatScreenState extends State<CombatScreen> {
   }
 
   bool _playingPlan = false;
+  final Map<int, int> _heldToken = {};
+  ({int no, String name, String tip})? _act;
+
+  void _actSplash(int no, String name) {
+    final foe = _enemy;
+    setState(
+      () => _act = (no: no, name: name, tip: foe?['act_tip'] as String? ?? ''),
+    );
+    Future.delayed(const Duration(milliseconds: 2300), () {
+      if (mounted) setState(() => _act = null);
+    });
+  }
+
   int _burstId = 0;
   bool _burstBlock = false;
   int _burstCharge = 0;
@@ -1075,6 +1088,7 @@ class _CombatScreenState extends State<CombatScreen> {
     await _sleep(_pace(plan.travelMs));
     if (!mounted) return;
     _burst(charge, false);
+    _present(events.where((e) => e['type'] == 'hp_paid'));
     _present([
       dmg,
       ...events.where((e) => e['type'] == 'charge_broken'),
@@ -1119,6 +1133,8 @@ class _CombatScreenState extends State<CombatScreen> {
       _spawnFx(_FxKind.guard, onPlayer: false);
     }
     final bigHit = _impact(landed, enemyMax);
+    if (bigHit && landed >= 15) _audio?.playSfx('crit');
+    _announceDeep(events.where((e) => e['type'] != 'hp_paid').toList());
     // C4-02: the blow that kills a boss keeps its white contact beat to the
     // hit-stop (<= 120 ms), then the body turns ember-hot. Reduced motion
     // never flashes the boss white at all.
@@ -1262,6 +1278,7 @@ class _CombatScreenState extends State<CombatScreen> {
       _spawnGhost(assignedDie, 'block', da['value'] as int, ghostFrom);
     }
     // Block used to be completely silent — now the guard visibly comes up.
+    _announceDeep(events);
     final gained = _find(events, 'block_gained');
     if (gained != null) {
       _audio?.playSfx('block', volume: 0.55);
@@ -1443,12 +1460,17 @@ class _CombatScreenState extends State<CombatScreen> {
         await _beat(const Duration(milliseconds: 350));
       }
     }
+    _announceDeep(events);
     // A straight last turn grants this turn's free reroll — announce it.
     _announceCombos(events);
     _maybeTip(events);
     // Thorns relics and burn can kill the enemy during its own turn.
     // (Death choreography keeps its full length — the kill is the payoff.)
-    if (mounted) await _enemyDeath(events);
+    if (_find(events, 'foe_spared') != null) {
+      await _sleep(const Duration(milliseconds: 900));
+    } else if (mounted) {
+      await _enemyDeath(events);
+    }
     _busy = false;
     _resolving = false;
     _finishPresentation();
@@ -1483,7 +1505,11 @@ class _CombatScreenState extends State<CombatScreen> {
     final livePlayer = st['player'] as Map?;
     final player = livePlayer == null ? null : _shownPlayer(livePlayer);
     if (enemy == null || player == null) return null;
-    final dice0 = (player['dice'] as List).cast<String>();
+    // The screen outlives the fight by one cross-fade, and a reward can grow
+    // the pool in that time. Show the hand that was rolled, never past it.
+    final hand = (player['rolled'] as List?)?.length;
+    var dice0 = (player['dice'] as List).cast<String>();
+    if (hand != null && hand < dice0.length) dice0 = dice0.sublist(0, hand);
 
     // Compact mode for short phones: tighter chrome and smaller sprites so
     // the fixed sections never overflow the column (measured: the roomy
@@ -1712,6 +1738,13 @@ class _CombatScreenState extends State<CombatScreen> {
                 ),
               ),
               if (_splash) _NamePlate(enemy: enemy, layer: _currentLayer(st)),
+              if (_act case final act?)
+                _ActPlate(
+                  key: ValueKey('act-${act.no}'),
+                  no: act.no,
+                  name: act.name,
+                  tip: act.tip,
+                ),
               // Rebuilds with the dice band: tour moments fire inside _ui
               // scopes, which never reach this outer Stack on their own.
               AnimatedBuilder(

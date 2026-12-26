@@ -163,14 +163,25 @@ class _GameRootState extends State<GameRoot> {
                 phaseKey: phase ?? 'title',
                 flameWipe: phase == 'player_turn',
                 child: ScreenBackground(
-                  asset: Art.backgroundForPhase(phase, bossFight: bossFight),
+                  asset: Art.backgroundForPhase(
+                    phase,
+                    bossFight: bossFight,
+                    deep: c.inDeep,
+                  ),
                   // v0.28.0 The Shifting Strata: the rock changes as you
                   // descend (depth 0 = identity, so the title never grades).
                   // v0.35.0 The Vistas: player-selected grade composed with
                   // the strata depth grade in a single matrix.
                   // v0.115.0: the delve wears the RUN DELVER's vista.
-                  grade: Art.backgroundGrade(c.mapDepth, c.activeRunVista),
-                  wash: Art.backgroundWash(c.mapDepth, c.activeRunVista),
+                  grade: Art.backgroundGrade(
+                    c.inDeep ? 0 : c.mapDepth,
+                    c.inDeep ? defaultVista : c.activeRunVista,
+                  ),
+                  scrim: phase == null ? .3 : .45,
+                  wash: Art.backgroundWash(
+                    c.inDeep ? 0 : c.mapDepth,
+                    c.inDeep ? defaultVista : c.activeRunVista,
+                  ),
                   child: SafeArea(
                     child: KeyedSubtree(
                       key: ValueKey(phase ?? 'title'),

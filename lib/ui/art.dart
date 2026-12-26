@@ -158,13 +158,47 @@ class Art {
     return out;
   }
 
-  static const bgTitle = 'assets/images/backgrounds/bg_title.png';
+  static const bgTitle = 'assets/images/backgrounds/bg_shaft.webp';
+  static const bgDeep = 'assets/images/backgrounds/bg_deep.webp';
+
+  /// Painted combat backdrops, one per stretch of the delve.
+  static const stages = ['kiln', 'ash', 'seam', 'crown', 'deep', 'nadir'];
+  static String stage(String id) => 'assets/images/stages/$id.webp';
+
+  /// Where this fight happens. Depth is 0 at the mouth and 1 at the last door.
+  static String stageFor({
+    required double depth,
+    required bool boss,
+    required bool deep,
+  }) => stage(
+    deep
+        ? (boss ? 'nadir' : 'deep')
+        : boss
+        ? 'crown'
+        : depth < .34
+        ? 'kiln'
+        : depth < .64
+        ? 'ash'
+        : 'seam',
+  );
+
+  /// Painted room headers and ending scenes.
+  static const rooms = [
+    'rest', 'shop', 'event', 'boon', 'deep', 'win', 'loss', //
+    'end_carry', 'end_leave', 'end_remember',
+  ];
+  static String room(String id) => 'assets/images/rooms/$id.webp';
   static const bgMap = 'assets/images/backgrounds/bg_map.png';
   static const bgCombat = 'assets/images/backgrounds/bg_combat.png';
   static const bgBoss = 'assets/images/backgrounds/bg_boss.png';
 
   /// Background asset per sim phase (boss/elite fights get the boss arena).
-  static String backgroundForPhase(String? phase, {bool bossFight = false}) {
+  static String backgroundForPhase(
+    String? phase, {
+    bool bossFight = false,
+    bool deep = false,
+  }) {
+    if (deep) return bgDeep;
     switch (phase) {
       case 'player_turn':
         return bossFight ? bgBoss : bgCombat;
@@ -242,8 +276,22 @@ class Art {
     'tally_chain': 'relic_skeleton_key',
   };
 
+  /// Relics of the drowned city, painted one by one.
+  static const Map<String, String> deepRelicIcons = {
+    'sounding_line': 'relic_sounding_line',
+    'salt_bell': 'relic_salt_bell',
+    'moth_in_amber': 'relic_moth_in_amber',
+    'patient_stone': 'relic_patient_stone',
+    'black_pearl': 'relic_black_pearl',
+    'brine_censer': 'relic_brine_censer',
+    'glass_abacus': 'relic_glass_abacus',
+    'unlit_crown': 'relic_unlit_crown',
+    'memory': 'relic_memory',
+  };
+
   static String relicIcon(String relicId) =>
-      'assets/images/ui/relics/${relicIcons[relicId] ?? 'relic_lantern'}.png';
+      'assets/images/ui/relics/'
+      '${relicIcons[relicId] ?? deepRelicIcons[relicId] ?? 'relic_lantern'}.png';
 
   /// Curated event-id -> icon mapping (10 icons cover 16 events).
   static const Map<String, String> eventIcons = {

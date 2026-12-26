@@ -136,6 +136,11 @@ Spark signature(
       '+6 per exact pair, triples do not count',
       6 * groups.where((n) => n == 2).length,
     ),
+    'sounder' => skill(
+      'Answer',
+      '+4 per die sharing the highest face',
+      (freq[high] ?? 0) > 1 ? 4 * freq[high]! : 0,
+    ),
     _ => skill('Spark', '', 0),
   };
 }

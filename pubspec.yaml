@@ -69,6 +69,8 @@ flutter:
     - assets/images/enemies/
     - assets/images/characters/
     - assets/images/backgrounds/
+    - assets/images/stages/
+    - assets/images/rooms/
     - assets/images/ui/
     - assets/images/ui/dice/
     - assets/images/ui/currency/

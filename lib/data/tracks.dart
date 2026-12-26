@@ -15,7 +15,12 @@ class TrackDef {
 }
 
 const List<TrackDef> gramophoneTracks = [
-  TrackDef(key: 'title_menu', name: 'Hearthside', hint: 'Heard at the hearth.'),
+  TrackDef(
+    key: 'title_menu',
+    name: 'The Ember Theme',
+    hint: 'Heard at the hearth.',
+  ),
+
   TrackDef(key: 'map', name: 'Into the Delve', hint: 'Begin a delve.'),
   TrackDef(key: 'combat', name: 'Steel and Ember', hint: 'Meet a foe below.'),
   TrackDef(
@@ -38,6 +43,31 @@ const List<TrackDef> gramophoneTracks = [
     key: 'defeat',
     name: 'Ashes, Gently',
     hint: 'The fire keeps this one for when a delve ends early.',
+  ),
+  TrackDef(
+    key: 'nadir_map',
+    name: 'Streets Under Water',
+    hint: 'Descend past the last door.',
+  ),
+  TrackDef(
+    key: 'nadir_combat',
+    name: 'Bronze and Tide',
+    hint: 'Meet a foe in the drowned city.',
+  ),
+  TrackDef(
+    key: 'nadir_boss',
+    name: 'She Who Keeps Count',
+    hint: 'Stand on the lowest stone.',
+  ),
+  TrackDef(
+    key: 'nadir_ending',
+    name: 'What the Ember Said',
+    hint: 'Finish a descent.',
+  ),
+  TrackDef(
+    key: 'hearthside',
+    name: 'Hearthside',
+    hint: 'Come back to the hearth after a delve.',
   ),
 ];
 

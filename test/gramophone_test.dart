@@ -149,17 +149,17 @@ void main() {
     final list = find.byType(ListView);
     // Heard: named.
     await tester.scrollUntilVisible(
-      find.text('Hearthside'),
+      find.text('The Ember Theme'),
       400,
       scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
     );
-    expect(find.text('Hearthside'), findsOneWidget);
+    expect(find.text('The Ember Theme'), findsOneWidget);
     expect(find.text('Into the Delve'), findsOneWidget);
     // Unheard: masked, hint visible.
     expect(find.text('Steel and Ember'), findsNothing);
     expect(find.text('The Climb Home'), findsNothing);
     expect(find.text('Win a delve.'), findsOneWidget);
-    // v0.48.0: 8 tracks, 2 heard => 6 masked.
-    expect(find.text('— — —'), findsNWidgets(6));
+    // Every track in the catalog but the two heard ones stays masked.
+    expect(find.text('— — —'), findsNWidgets(gramophoneTracks.length - 2));
   });
 }

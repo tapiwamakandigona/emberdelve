@@ -17,6 +17,15 @@ class SummaryScreen extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
+        if (_roomHeight(context) case final tall when tall > 0)
+          Align(
+            alignment: Alignment.topCenter,
+            child: _RoomArt(
+              won ? 'win' : 'loss',
+              height: tall + 60,
+              child: const ColoredBox(color: Color(0x4D141019)),
+            ),
+          ),
         // The designed moment: embers rise in triumph, or sink and die.
         Vignette(strength: won ? 0.45 : 0.7),
         EmberDrift(count: won ? 44 : 12, falling: !won, opacity: won ? 1 : 0.7),
@@ -92,7 +101,11 @@ class SummaryScreen extends StatelessWidget {
                                         ),
                                         const SizedBox(height: Space.m),
                                         Text(
-                                          won
+                                          c.inDeep
+                                              ? won
+                                                    ? 'Fathom ${c.fathom} is quiet'
+                                                    : 'The city keeps count'
+                                              : won
                                               ? 'The Ember is yours'
                                               : 'The dark claims you',
                                           textAlign: TextAlign.center,
@@ -148,7 +161,7 @@ class SummaryScreen extends StatelessWidget {
                                         // answering the boss's Codex entry
                                         // (lib/data/crowns.dart). Boss by seed —
                                         // no RNG, nothing re-anchors.
-                                        if (won && c.runSeed != null)
+                                        if (won && c.runSeed != null && !c.inDeep)
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               top: Space.m,
@@ -156,8 +169,8 @@ class SummaryScreen extends StatelessWidget {
                                               right: Space.l,
                                             ),
                                             child: Text(
-                                              crownLines[bossForSeed(
-                                                    c.runSeed!,
+                                              crownLines[bossForRun(
+                                                    c.sim!,
                                                   )] ??
                                                   '',
                                               key: const ValueKey(
@@ -170,6 +183,26 @@ class SummaryScreen extends StatelessWidget {
                                             ),
                                           ),
                                         const SizedBox(height: Space.xl),
+                                        if (won) _DescentPanel(c),
+                                        if (c.pendingDescentBest != null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: Space.l,
+                                            ),
+                                            child: Text(
+                                              tr(
+                                                context,
+                                                'Deepest yet: {n} floors under the kiln.',
+                                                args: {
+                                                  'n': c.pendingDescentBest!,
+                                                },
+                                              ),
+                                              style: EmberText.body.copyWith(
+                                                color: _tide,
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
                                         Panel(
                                           child: Column(
                                             children: [
@@ -216,6 +249,42 @@ class SummaryScreen extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(height: Space.l),
+                                        if (c.sim case final sim?)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: Space.l,
+                                            ),
+                                            child: Panel(
+                                              key: const ValueKey(
+                                                'run-reading',
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Text(
+                                                    tr(
+                                                      context,
+                                                      'HOW IT ENDED',
+                                                    ),
+                                                    style: EmberText.micro,
+                                                  ),
+                                                  for (final line
+                                                      in runReading(sim))
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            top: Space.s,
+                                                          ),
+                                                      child: Text(
+                                                        line,
+                                                        style: EmberText.body,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
                                         _poolRecap(identity),
                                         if (c.hunt != null) ...[
                                           const SizedBox(height: Space.m),

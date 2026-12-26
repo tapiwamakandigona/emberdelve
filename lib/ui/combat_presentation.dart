@@ -50,6 +50,13 @@ class CombatPresentation {
         enemy['burn'] = event['stacks_left'];
       case 'player_healed':
         _player['hp'] = event['hp'];
+      case 'steam_burst':
+        enemy['hp'] = event['enemy_hp'];
+        enemy['burn'] = 0;
+      case 'hp_paid':
+        _player['hp'] = event['hp'];
+      case 'mirror_guard':
+        enemy['block'] = event['enemy_block'];
       case 'charge_broken':
         enemy['intent'] = <String, Object?>{'kind': 'stagger', 'amount': 0};
     }

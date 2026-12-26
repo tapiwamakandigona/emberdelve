@@ -18,6 +18,10 @@ extension _CombatActionZoneBand on _CombatScreenState {
           _assignPreview(h.player, h.enemy, die, action) >= 0;
     }
 
+    // Three verbs, or two at large text: labels scale to their button instead
+    // of breaking mid-word.
+    final slim =
+        _keeps || MediaQuery.textScalerOf(context).scale(100) > 120;
     final rerolls = h.rerolls;
     final riskyUsed = h.riskyUsed;
     final freeReroll = h.freeReroll;
@@ -129,12 +133,13 @@ extension _CombatActionZoneBand on _CombatScreenState {
                             'Attack',
                             key: _attackKey,
                             dense: compact,
+                            tight: slim,
                             icon: Icons.gps_fixed,
                             onTap: allowed('attack') ? _attack : null,
                           ),
                         ),
                       ),
-                      const SizedBox(width: Space.m),
+                      SizedBox(width: _keeps ? Space.s : Space.m),
                       Expanded(
                         child: _Pulse(
                           token: _blockPulse,
@@ -142,11 +147,39 @@ extension _CombatActionZoneBand on _CombatScreenState {
                             'Block',
                             key: _blockKey,
                             dense: compact,
+                            tight: slim,
                             icon: Icons.shield,
                             onTap: allowed('block') ? _block : null,
                           ),
                         ),
                       ),
+                      if (_keeps) ...[
+                        const SizedBox(width: Space.s),
+                        Expanded(
+                          child: EmberButton(
+                            tr(
+                              context,
+                              'Keep {n}',
+                              args: {
+                                'n':
+                                    '${keepCap(c.sim!) - h.assigned.values.where((v) => v == 'keep').length}',
+                              },
+                            ),
+                            key: const ValueKey('keep-verb'),
+                            dense: compact,
+                            tight: true,
+                            onTap:
+                                selected != null &&
+                                    !_busy &&
+                                    h.assigned.values
+                                            .where((v) => v == 'keep')
+                                            .length <
+                                        keepCap(c.sim!)
+                                ? _keep
+                                : null,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   SizedBox(height: compact ? Space.s : Space.m),

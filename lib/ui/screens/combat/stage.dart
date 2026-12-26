@@ -60,6 +60,8 @@ extension _CombatStageBand on _CombatScreenState {
           return [
             if (a >= 0) 'ATTACK +$a',
             if (b >= 0) 'BLOCK +$b',
+            if (_keeps && widget.c.sim!.enemy != null)
+              'KEEP +${echoAfterKeep(widget.c.sim!, selected!)}',
           ].join('  ·  ');
         },
       ),
@@ -79,8 +81,11 @@ extension _CombatStageBand on _CombatScreenState {
   }) {
     final enemyId = enemy['id'] as String? ?? '';
     final big = enemy['boss'] == true || enemy['elite'] == true;
-    final heroH = compact ? 72.0 : 104.0;
-    final enemyH = compact ? (big ? 96.0 : 72.0) : (big ? 128.0 : 96.0);
+    // Tablets have the room, so the bodies grow with the stage.
+    final page = MediaQuery.sizeOf(context);
+    final grow = page.width >= 600 && page.height >= 900 ? 1.7 : 1.0;
+    final heroH = compact ? 72.0 : 104.0 * grow;
+    final enemyH = compact ? (big ? 96.0 : 72.0) : (big ? 128.0 : 96.0) * grow;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.xl),
       // Clip.none so sprites/badges can animate past their own boxes, but the
@@ -133,12 +138,30 @@ extension _CombatStageBand on _CombatScreenState {
               // floor plane, fissures and foreground rock. No ticker, blur,
               // saveLayer or binary asset: idle combat keeps its two tiny
               // sprite-painter repaints/frame.
+              // The painted place this fight happens in, edge to edge. The
+              // painter above it only adds the crack, the sigil and the light
+              // at the fighters' feet.
+              Positioned(
+                left: -Space.xl,
+                right: -Space.xl,
+                top: 0,
+                bottom: 0,
+                child: _StageArt(
+                  Art.stageFor(
+                    depth: widget.c.mapDepth,
+                    boss: enemy['boss'] == true,
+                    deep: widget.c.inDeep,
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: RepaintBoundary(
                   child: IgnorePointer(
                     child: CustomPaint(
                       painter: _CombatDioramaPainter(
+                        painted: true,
                         cracked: enemy['boss'] == true &&
+                            enemy['acts'] == null &&
                             (enemy['hp'] as int) * 2 <= (enemy['max_hp'] as int),
                         variant: enemyId.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) % 101),
                         boss: enemy['boss'] == true,
@@ -909,10 +932,16 @@ extension _CombatStageBand on _CombatScreenState {
                             key: ValueKey('help-slot-${help.id}'),
                             left: Space.s,
                             // Leave the intent visible while explaining it.
-                            right: math.min(
-                              box.maxWidth * .46,
-                              math.max(128.0, _badgeSeen.width) + Space.s,
-                            ),
+                            // On a stage too short for three wrapped lines
+                            // beside the badge, the words win: the pill takes
+                            // the full width instead of cutting off.
+                            right: box.maxHeight < 110
+                                ? Space.s
+                                : math.min(
+                                    box.maxWidth * .46,
+                                    math.max(128.0, _badgeSeen.width) +
+                                        Space.s,
+                                  ),
                             top: Space.xs,
                             child: IgnorePointer(
                               child: _victoryClear(
@@ -1596,14 +1625,21 @@ class _CombatDioramaPainter extends CustomPainter {
   final bool elite;
   final int variant;
   final bool cracked;
-  const _CombatDioramaPainter({this.cracked = false, this.variant = 0, required this.boss, required this.elite});
+
+  /// True over a painted backdrop: skip the drawn city, seams and pillars.
+  final bool painted;
+  const _CombatDioramaPainter({this.painted = false, this.cracked = false, this.variant = 0, required this.boss, required this.elite});
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    _paintSunkenCity(canvas, size, variant, boss, elite);
-    if (cracked) _paintRift(canvas, size);
+    if (!painted) _paintSunkenCity(canvas, size, variant, boss, elite);
+    if (cracked) _paintRift(canvas, size, soft: painted);
+    if (painted) {
+      _paintFeet(canvas, size);
+      return;
+    }
     final horizon = h * 0.58;
     final floor = Path()
       ..moveTo(0, horizon)
@@ -1769,9 +1805,90 @@ class _CombatDioramaPainter extends CustomPainter {
     canvas.drawPath(right, rock);
   }
 
+  /// Light on the floor where the two bodies meet, and the boss sigil.
+  void _paintFeet(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final light = boss
+        ? const Color(0xFFDA3D24)
+        : elite
+        ? const Color(0xFFD97B2E)
+        : const Color(0xFFF08A2C);
+    final pool = Rect.fromCenter(
+      center: Offset(w * .5, h * .93),
+      width: w * .9,
+      height: math.min(h * .3, 60),
+    );
+    canvas.drawOval(
+      pool,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [light.withValues(alpha: boss ? .26 : .16), Colors.transparent],
+        ).createShader(pool),
+    );
+    if (!boss && !elite) return;
+    final ring = Rect.fromCenter(
+      center: Offset(w * .5, h * .92),
+      width: w * .7,
+      height: math.min(h * .14, 26),
+    );
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = light.withValues(alpha: .4);
+    canvas.drawOval(ring, pen);
+    canvas.drawOval(ring.deflate(5), pen);
+  }
+
   @override
   bool shouldRepaint(covariant _CombatDioramaPainter old) =>
-      old.cracked != cracked || old.boss != boss || old.elite != elite || old.variant != variant;
+      old.painted != painted || old.cracked != cracked || old.boss != boss || old.elite != elite || old.variant != variant;
+}
+
+/// A painted backdrop behind the fighters. One static image layer: decoded at
+/// screen width, never animated, with its top and bottom faded into the HUD.
+class _StageArt extends StatelessWidget {
+  const _StageArt(this.asset);
+  final String asset;
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                asset,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, .7),
+                gaplessPlayback: true,
+                cacheWidth: (mq.size.width * mq.devicePixelRatio)
+                    .round()
+                    .clamp(1, 1080),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xCC141019),
+                      Color(0x00141019),
+                      Color(0x00141019),
+                      Color(0xB3141019),
+                    ],
+                    stops: [0, .16, .82, 1],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 @visibleForTesting

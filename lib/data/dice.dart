@@ -16,6 +16,8 @@
 // `diceOrder` lists every id in deterministic authoring order. Consumers that
 // consume randomness iterate via diceOrder, never map iteration order.
 
+import 'deep.dart' show deepDice;
+
 class DieDef {
   final String id;
   final String name;
@@ -45,6 +47,12 @@ String dieFacts(DieDef d) {
   if (m['on_max_bonus'] != null) parts.add('+${m['on_max_bonus']} on max');
   if (m['attack_only'] == true) parts.add('attack only');
   if (m['block_only'] == true) parts.add('block only');
+  if (m['twin'] != null) parts.add('+${m['twin']} with a twin face');
+  if (m['chill'] != null) parts.add('attacks chill ${m['chill']}');
+  if (m['mirror'] == true) parts.add('copies a higher face you just spent');
+  if (m['echo_bonus'] != null) parts.add('+${m['echo_bonus']} Echo when kept');
+  if (m['hp_cost'] != null) parts.add('costs ${m['hp_cost']} HP');
+  if (m['grows_to'] != null) parts.add('grows after every won fight');
   return parts.join(' · ');
 }
 
@@ -276,7 +284,7 @@ const Map<String, DieDef> dice = {
 };
 
 DieDef dieDef(String id) {
-  final def = dice[id];
+  final def = dice[id] ?? deepDice[id];
   if (def == null) throw ArgumentError('unknown die id: $id');
   return def;
 }

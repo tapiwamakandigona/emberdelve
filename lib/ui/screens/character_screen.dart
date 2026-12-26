@@ -50,7 +50,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
   /// restore the true name — reversible, free, no confirmation drama.
   void _promptName(BuildContext context, String id) {
     final c = widget.c;
-    final trueName = characters[id]!.name;
+    final trueName = characterDef(id).name;
     final given = c.meta.charName[id];
     final input = TextEditingController(text: given ?? '');
     showDialog<void>(
@@ -112,7 +112,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final id in charactersOrder)
+          for (final id in [...charactersOrder, ...deepCharactersOrder])
             if (m.isUnlocked(id))
               Padding(
                 padding: const EdgeInsets.only(right: Space.s),
@@ -216,6 +216,13 @@ class _CharacterScreenState extends State<CharacterScreen> {
                 const SizedBox(height: Space.s),
                 for (final id in charactersOrder.skip(16))
                   _charCard(context, id),
+                for (final id in deepCharactersOrder)
+                  if (m.isUnlocked(id)) ...[
+                    const SizedBox(height: Space.m),
+                    const Text('FROM BELOW', style: EmberText.micro),
+                    const SizedBox(height: Space.s),
+                    _charCard(context, id),
+                  ],
                 const SizedBox(height: Space.l),
                 // v0.27.0 The Delver's Wardrobe — dyes, same tap contract as
                 // the Ledger's hearth colors / dice skins: tap owned to wear,
@@ -804,7 +811,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
 
   Widget _charCard(BuildContext context, String id) {
     final c = widget.c;
-    final def = characters[id]!;
+    final def = characterDef(id);
     final unlocked = c.meta.isUnlocked(id);
     final skill = signature(id, const []);
     final canAfford = c.meta.embers >= def.unlockEmbers;

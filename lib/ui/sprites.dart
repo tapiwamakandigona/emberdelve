@@ -61,9 +61,17 @@ class SpriteSheetDef {
 class SpriteMeta {
   final Map<String, SpriteSheetDef> enemies;
   final Map<String, SpriteSheetDef> characters;
-  const SpriteMeta({required this.enemies, required this.characters});
 
-  SpriteSheetDef? sheet(String id) => enemies[id] ?? characters[id];
+  /// Delvers met in the drowned city (see deepCharacters).
+  final Map<String, SpriteSheetDef> below;
+  const SpriteMeta({
+    required this.enemies,
+    required this.characters,
+    this.below = const {},
+  });
+
+  SpriteSheetDef? sheet(String id) =>
+      enemies[id] ?? characters[id] ?? below[id];
 
   static SpriteMeta? _cached;
   static Future<SpriteMeta>? _loading;
@@ -85,7 +93,7 @@ class SpriteMeta {
     final root = jsonDecode(jsonText) as Map<String, dynamic>;
     Map<String, SpriteSheetDef> section(String key, String dir) {
       final out = <String, SpriteSheetDef>{};
-      for (final e in (root[key] as List).cast<Map<String, dynamic>>()) {
+      for (final e in ((root[key] as List?) ?? const []).cast<Map<String, dynamic>>()) {
         final id = e['id'] as String;
         final rows = <String, SpriteRowDef>{};
         for (final r in (e['rows'] as List).cast<Map<String, dynamic>>()) {
@@ -118,6 +126,7 @@ class SpriteMeta {
     return SpriteMeta(
       enemies: section('enemies', 'enemies'),
       characters: section('characters', 'characters'),
+      below: section('below', 'characters'),
     );
   }
 }

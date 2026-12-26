@@ -1,5 +1,6 @@
 import '../sim/sim.dart';
 import '../sim/assignment.dart';
+import '../sim/combat.dart' show echoAfterKeep, keepCap, keptCount;
 import 'wildfire.dart';
 
 typedef PlannedMove = ({int die, String action, int value, int bonus});
@@ -43,7 +44,28 @@ class BattlePlan {
     return resolution.allowed ? resolution.value : null;
   }
 
+  bool get canKeep =>
+      !finished &&
+      keepCap(hand) > 0 &&
+      hand.enemy != null &&
+      keptCount(hand) < keepCap(hand);
+
+  /// Echo the die would carry into the next hand, or null if it cannot wait.
+  int? keepValue(int die) =>
+      !canKeep || spent(die) ? null : echoAfterKeep(hand, die);
+
+  int get foeGuard => hand.enemy?['block'] as int? ?? 0;
+
+  void _addKeep(int die) {
+    final echo = keepValue(die);
+    if (echo == null) return;
+    hand.apply({'type': 'keep', 'die': die});
+    moves.add((die: die, action: 'keep', value: echo, bonus: 0));
+    _forecast();
+  }
+
   void add(int die, String action) {
+    if (action == 'keep') return _addKeep(die);
     final amount = value(die, action);
     if (amount == null) return;
     final events = hand.apply({'type': 'assign', 'die': die, 'action': action});

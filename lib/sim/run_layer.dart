@@ -18,6 +18,7 @@
 
 import '../data/boons.dart';
 import '../data/characters.dart';
+import '../data/deep.dart';
 import '../data/dice.dart';
 import '../data/enemies.dart';
 import '../data/events.dart';
@@ -60,6 +61,22 @@ final List<String> _bossIds = [
     if (enemies[id]!.boss) id,
 ];
 
+/// The boss this run is walking toward. Below the kiln the fathom decides.
+String bossForRun(Sim sim) {
+  final fathom = sim.run?['deep'] as int? ?? 0;
+  return fathom > 0 ? deepBoss(fathom) : bossForSeed(sim.runSeed);
+}
+
+bool _isDeep(Sim sim) => sim.run?['deep'] != null;
+
+List<String> _deepFoes(int layer, {required bool elite}) => [
+  for (final id in deepEnemiesOrder)
+    if (!deepEnemies[id]!.boss &&
+        deepEnemies[id]!.elite == elite &&
+        deepEnemies[id]!.fromLayer <= layer)
+      id,
+];
+
 String bossForSeed(int seed) => _bossIds[seed % _bossIds.length];
 
 int _rollEmbers(Sim sim) => sim.rng['loot']!.range(8, 20);
@@ -92,7 +109,7 @@ void _grantRelic(Sim sim, String id, List<Map<String, Object?>> events) {
   final relics0 = sim.run!['relics'] as List;
   if (relics0.contains(id)) return;
   relics0.add(id);
-  final mh = relics[id]!.hooks['max_hp'] ?? 0;
+  final mh = relicDef(id).hooks['max_hp'] ?? 0;
   if (mh > 0) {
     sim.player['max_hp'] = (sim.player['max_hp'] as int) + mh;
     sim.player['hp'] = (sim.player['hp'] as int) + mh;
@@ -184,12 +201,25 @@ void runStartRun(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   if (ch.startRelic != null) {
     _grantRelic(sim, ch.startRelic!, events);
   }
+  if (ch.keep > 0) sim.run!['keep'] = ch.keep;
+  // A direct descent skips the kiln: the delver arrives with a loadout worth
+  // about one short campaign, then the same city everyone else walks into.
+  final eternal = sim.hasMutator('eternal');
+  if (eternal) {
+    (sim.player['dice'] as List).addAll(eternalKit);
+    _enterDeep(sim, 1);
+    _gainGold(sim, 40, events, 'descent');
+  }
   // v0.49.0 The Shorter Road: the short_road mutator swaps in the 6-layer
   // MapCfg at generation time. Same rng stream, same generator — absent the
   // mutator this call is byte-identical to every release before it.
   final map = generateMap(
     sim.rng['map']!,
-    sim.hasMutator('short_road') ? shortRoadCfg : const MapCfg(),
+    eternal
+        ? deepCfg
+        : sim.hasMutator('short_road')
+        ? shortRoadCfg
+        : const MapCfg(),
   );
   map['position'] = map['start'];
   map['visited'] = <int>[map['start'] as int];
@@ -236,6 +266,45 @@ void runStartRun(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   } else {
     sim.phase = 'map';
   }
+}
+
+void _enterDeep(Sim sim, int fathom) {
+  final run = sim.run!;
+  run['deep'] = fathom;
+  if (fathom == 1) run['keep'] = (run['keep'] as int? ?? 0) + deepKeep;
+  run['seen_events'] = <String>[];
+  run.remove('heard');
+}
+
+/// cmd: { type:"descend" } — legal only from a won run. The city below is a
+/// new map on the same dice, relics and gold. The victory above has already
+/// been paid out by the caller, so the ember ledger starts again at zero and
+/// nothing earned so far can be lost.
+void runDescend(Sim sim, Map cmd, List<Map<String, Object?>> events) {
+  if (sim.phase != 'run_won' || sim.run == null) {
+    return _invalid(events, 'nothing_below');
+  }
+  final run = sim.run!;
+  final fathom = (run['deep'] as int? ?? 0) + 1;
+  _enterDeep(sim, fathom);
+  run['embers'] = 0;
+  run['fights_won'] = 0;
+  run['pending_splash'] = 0;
+  final max = sim.player['max_hp'] as int;
+  final healed = _heal(sim, fathom == 1 ? max : max * 6 ~/ 10);
+  final map = generateMap(sim.rng['map']!, deepCfg);
+  map['position'] = map['start'];
+  map['visited'] = <int>[map['start'] as int];
+  _resolveRewardTelegraphs(sim, map);
+  sim.map = map;
+  sim.enemy = null;
+  sim.phase = 'map';
+  _push(events, {
+    'type': 'descended',
+    'fathom': fathom,
+    'healed': healed,
+    'hp': sim.player['hp'],
+  });
 }
 
 /// cmd: { type:"choose_boon", index:<0 skip | 1-based pick> }
@@ -328,6 +397,26 @@ void _resolveRewardTelegraphs(Sim sim, Map<String, Object?> map) {
     if (kind != 'fight' && kind != 'elite') continue;
     final layer = node['layer'] as int;
     final ceiling = _offerCeiling(sim, layer);
+    if (_isDeep(sim)) {
+      // Below: one die of the city first, then anything worth carrying.
+      final shelf = [
+        ...deepDiceOrder,
+        for (final d in diceOrder)
+          if (dice[d]!.tier >= 2) d,
+      ];
+      final lead = [
+        for (final d in deepDiceOrder)
+          if (kind != 'elite' || deepDice[d]!.tier == 3) d,
+      ];
+      final picks = [lead[offer.range(1, lead.length) - 1]];
+      shelf.remove(picks.first);
+      while (picks.length < 3) {
+        picks.add(shelf.removeAt(offer.range(1, shelf.length) - 1));
+      }
+      node['offers'] = picks;
+      node['reward_preview'] = picks.first;
+      continue;
+    }
     final pool = [
       for (final d in diceOrder)
         if (dice[d]!.tier <= ceiling) d,
@@ -380,27 +469,32 @@ void runChooseNode(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   });
   switch (node['kind']) {
     case 'fight':
-      final pool = _regularsFor(layer);
+      final pool = _isDeep(sim)
+          ? _deepFoes(layer, elite: false)
+          : _regularsFor(layer);
       combatBegin(
         sim,
         pool[sim.rng['combat']!.range(1, pool.length) - 1],
         false,
         events,
-        layer: layer,
+        // Nothing below is a first fight: no early mercy, full late scaling.
+        layer: _isDeep(sim) ? 99 : layer,
       );
       break;
     case 'elite':
-      final pool = _elitesFor(layer);
+      final pool = _isDeep(sim)
+          ? _deepFoes(layer, elite: true)
+          : _elitesFor(layer);
       combatBegin(
         sim,
         pool[sim.rng['combat']!.range(1, pool.length) - 1],
         true,
         events,
-        layer: layer,
+        layer: _isDeep(sim) ? 99 : layer,
       );
       break;
     case 'boss':
-      combatBegin(sim, bossForSeed(sim.runSeed), false, events);
+      combatBegin(sim, bossForRun(sim), false, events);
       break;
     case 'rest':
       sim.phase = 'rest';
@@ -597,6 +691,7 @@ void _openShop(Sim sim, int layer, List<Map<String, Object?>> events) {
   // legitimate in a dice-builder), and switching to without-replacement now
   // would shift every seed's shop stream.
   final diePool = [
+    if (_isDeep(sim)) ...deepDiceOrder,
     for (final id in diceOrder)
       if (dice[id]!.tier <= ceiling) id,
   ];
@@ -606,13 +701,13 @@ void _openShop(Sim sim, int layer, List<Map<String, Object?>> events) {
     dieSlots.add({
       'kind': 'die',
       'id': id,
-      'price': price(20 + 8 * dice[id]!.tier),
+      'price': price(20 + 8 * dieDef(id).tier),
       'sold': false,
     });
   }
   // 2 relics not yet owned.
   final relicPool = [
-    for (final id in relicsOrder)
+    for (final id in _isDeep(sim) ? deepRelicsOrder : relicsOrder)
       if (!ownsRelic(sim, id)) id,
   ];
   final relicSlots = <Map<String, Object?>>[];
@@ -697,12 +792,22 @@ void runLeaveShop(Sim sim, Map cmd, List<Map<String, Object?>> events) {
 
 void _openEvent(Sim sim, List<Map<String, Object?>> events) {
   final seen = (sim.run!['seen_events'] as List).cast<String>();
+  final deck = _isDeep(sim)
+      ? [
+          for (final id in deepEventsOrder)
+            if (id != listeningDoor) id,
+        ]
+      : eventsOrder;
   final unseen = [
-    for (final id in eventsOrder)
+    for (final id in deck)
       if (!seen.contains(id)) id,
   ];
-  final pool = unseen.isNotEmpty ? unseen : List<String>.from(eventsOrder);
-  final id = pool[sim.rng['shuffle']!.range(1, pool.length) - 1];
+  final pool = unseen.isNotEmpty ? unseen : List<String>.from(deck);
+  // A die that rang at the end of a fight opens the room that is on no map.
+  final door = sim.run!['heard'] == true && !seen.contains(listeningDoor);
+  final id = door
+      ? listeningDoor
+      : pool[sim.rng['shuffle']!.range(1, pool.length) - 1];
   seen.add(id);
   sim.event = id;
   sim.phase = 'event';
@@ -821,6 +926,26 @@ void _applyEventEffects(
     (sim.player['dice'] as List).add(id);
     _push(events, {'type': 'die_gained', 'die': id});
   }
+  final debtFights = (effects['debt_fights'] as int?) ?? 0;
+  if (debtFights > 0) {
+    sim.run!['debt'] = <String, Object?>{
+      'fights': debtFights,
+      'attack': effects['debt_attack'],
+    };
+    _push(events, {
+      'type': 'contract_signed',
+      'fights': debtFights,
+      'attack': effects['debt_attack'],
+    });
+  }
+  final memory = (effects['memory'] as int?) ?? 0;
+  if (memory > 0) {
+    final held = (sim.run!['memories'] as List?) ?? <int>[];
+    if (!held.contains(memory)) held.add(memory);
+    sim.run!['memories'] = held;
+    _push(events, {'type': 'memory_found', 'memory': memory});
+  }
+  if (effects['gain_deep_relic'] == 1) _grantDeepRelic(sim, events);
   if (effects['gain_random_relic'] == 1) {
     final pool = [
       for (final id in relicsOrder)
@@ -838,6 +963,29 @@ void _applyEventEffects(
       _grantRelic(sim, pool[loot.range(1, pool.length) - 1], events);
     }
   }
+}
+
+/// A relic from the city, or embers once every one is owned.
+void _grantDeepRelic(Sim sim, List<Map<String, Object?>> events) {
+  final pool = [
+    for (final id in deepRelicsOrder)
+      if (!ownsRelic(sim, id)) id,
+  ];
+  if (pool.isEmpty) {
+    sim.run!['embers'] = (sim.run!['embers'] as int) + 15;
+    _push(events, {
+      'type': 'embers_gained',
+      'amount': 15,
+      'total': sim.run!['embers'],
+      'source': 'relic_fallback',
+    });
+    return;
+  }
+  _grantRelic(
+    sim,
+    pool[sim.rng['loot']!.range(1, pool.length) - 1],
+    events,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -887,6 +1035,21 @@ void runPost(Sim sim, List<Map<String, Object?>> events) {
         });
       }
     }
+    // Seeds grow in the dark, one size for every fight you walk out of.
+    final pool = sim.player['dice'] as List;
+    for (var i = 0; i < pool.length; i++) {
+      final id = pool[i] as String;
+      final rd = resolveRunDie(run, id);
+      final next = rd.def.mods['grows_to'] as String?;
+      if (next == null) continue;
+      if (rd.custom) {
+        ((run['custom_dice'] as Map)[id] as Map)['base'] = next;
+      } else {
+        pool[i] = next;
+      }
+      _push(events, {'type': 'die_grew', 'die': i + 1, 'into': next});
+    }
+    if (_isDeep(sim) && node['kind'] == 'elite') _grantDeepRelic(sim, events);
     if (isBoss) {
       sim.phase = 'run_won';
       _push(events, {
@@ -895,6 +1058,7 @@ void runPost(Sim sim, List<Map<String, Object?>> events) {
         'fights_won': run['fights_won'],
         'turns_total': sim.turnsTotal,
         'gold': run['gold'],
+        if (_isDeep(sim)) 'fathom': run['deep'],
       });
     } else {
       // v7 keystone offering: the delver picks ONE run-long rule after their
@@ -934,7 +1098,7 @@ void runPost(Sim sim, List<Map<String, Object?>> events) {
       node['kind'] == 'boss',
       bossId: bossForSeed(sim.runSeed),
     );
-    final lines = insights[bucket]!;
+    final lines = _isDeep(sim) ? deepInsights : insights[bucket]!;
     final insight = lines[sim.rng['loot']!.range(1, lines.length) - 1];
     run['insight'] = insight;
     sim.phase = 'run_lost';

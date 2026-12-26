@@ -22,6 +22,8 @@
 //
 // `relicsOrder` lists every id in deterministic authoring order.
 
+import 'deep.dart' show deepRelics;
+
 class RelicDef {
   final String id;
   final String name;
@@ -300,7 +302,7 @@ const Map<String, RelicDef> relics = {
 };
 
 RelicDef relicDef(String id) {
-  final def = relics[id];
+  final def = relics[id] ?? deepRelics[id];
   if (def == null) throw ArgumentError('unknown relic id: $id');
   return def;
 }

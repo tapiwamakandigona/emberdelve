@@ -17,6 +17,7 @@ import '../data/epithets.dart';
 import '../data/provings.dart';
 import 'delve_code.dart';
 import '../telemetry/telemetry_service.dart';
+import '../data/deep.dart';
 import '../data/dice.dart';
 import 'tips.dart';
 import 'hunt.dart';
@@ -37,8 +38,9 @@ import '../meta/rank.dart';
 import '../sim/bounties.dart';
 import '../data/crucible_catalog.dart';
 import '../sim/daily.dart';
+import '../sim/combat.dart' show echoRings;
 import '../sim/hashing.dart';
-import '../sim/run_layer.dart' show bossForSeed;
+import '../sim/run_layer.dart' show bossForRun;
 import 'obituary.dart';
 import '../sim/keystones.dart';
 import '../sim/run_dice.dart';
@@ -325,6 +327,8 @@ class GameController extends ChangeNotifier {
     // migration. Saved lazily with whatever save happens next; seeding alone
     // is not worth a disk write on every boot.
     meta.heardTracks.add('title_menu');
+    // The first hearth song, kept for everyone who has sat here before.
+    if (meta.runsPlayed > 0) meta.heardTracks.add('hearthside');
     try {
       final f = await _runFile();
       if (await f.exists()) {
@@ -404,6 +408,7 @@ class GameController extends ChangeNotifier {
       eliteFight: _eliteFight,
       mapDepth: mapDepth,
       hearthSong: hearthSongKey,
+      deep: inDeep,
     );
     audio?.setDanger(_inDanger);
     // v0.33.0 Gramophone: record which tracks this profile has heard. The
@@ -418,6 +423,7 @@ class GameController extends ChangeNotifier {
         bossFight: _bossFight,
         eliteFight: _eliteFight,
         mapDepth: mapDepth,
+        deep: inDeep,
       );
       if (key != null && key != 'title_menu' && meta.heardTracks.add(key)) {
         // v0.76.0 The New Song: remember which songs THIS run earned so the
@@ -557,6 +563,7 @@ class GameController extends ChangeNotifier {
     String? difficulty,
     List<String> mutators = const [],
     bool shortRoad = false,
+    bool eternal = false,
   }) {
     // Deterministic-enough seed for real play; runs are still fully replayable
     // from their seed. Daily runs pin [seed] via [startDailyRun]; the play
@@ -605,8 +612,15 @@ class GameController extends ChangeNotifier {
     // sim's mutator list below without tripping the shared-run normal pin.
     final shared = daily != null || mutators.isNotEmpty;
     // Only a fresh, unshared campaign offers the optional combat rules.
-    hunt!.eligible = !shared && seed == null && !shortRoad && boons;
-    final muts = [...mutators, if (shortRoad) 'short_road'];
+    hunt!.eligible =
+        !shared && seed == null && !shortRoad && !eternal && boons;
+    final muts = [
+      ...mutators,
+      if (shortRoad) 'short_road',
+      if (eternal) 'eternal',
+    ];
+    pendingEnding = null;
+    pendingDescentBest = null;
     final wanted = shared ? 'normal' : (difficulty ?? meta.preferredDifficulty);
     final allowed = clampRunParams(
       meta,
@@ -801,7 +815,7 @@ class GameController extends ChangeNotifier {
   // the dyeFor fallback for pre-v0.67.0 choices).
   void setActiveDye(String id, {required String forChar}) {
     if (!meta.ownedDyes.contains(id)) return;
-    if (!meta.unlockedCharacters.contains(forChar)) return;
+    if (!meta.isUnlocked(forChar)) return;
     if (meta.dyeFor(forChar) == id) return;
     meta.charDye[forChar] = id;
     MetaStore.save(meta);
@@ -845,7 +859,7 @@ class GameController extends ChangeNotifier {
   // fallback for pre-v0.115.0 choices). The unlock gate is re-checked here.
   void setVistaFor(String id, {required String forChar}) {
     if (!vistas.containsKey(id)) return;
-    if (!meta.unlockedCharacters.contains(forChar)) return;
+    if (!meta.isUnlocked(forChar)) return;
     if (!vistaUnlocked(id)) return;
     if (meta.vistaFor(forChar) == id) return;
     meta.charVista[forChar] = id;
@@ -865,7 +879,7 @@ class GameController extends ChangeNotifier {
   /// shelf still writes activeDieSkin (the global fallback); this binds a
   /// skin to one delver. Ownership gate re-checked here.
   void setSkinFor(String id, {required String forChar}) {
-    if (!meta.unlockedCharacters.contains(forChar)) return;
+    if (!meta.isUnlocked(forChar)) return;
     if (id != defaultDieSkin && !meta.ownedDieSkins.contains(id)) return;
     if (meta.skinFor(forChar) == id) return;
     meta.charSkin[forChar] = id;
@@ -896,7 +910,7 @@ class GameController extends ChangeNotifier {
   /// selectedEpithet is never written again; it survives as the fallback
   /// for delvers the player has not dressed (MetaState.epithetFor).
   void selectEpithet(String id, {required String forChar}) {
-    if (!meta.unlockedCharacters.contains(forChar)) return;
+    if (!meta.isUnlocked(forChar)) return;
     if (id != defaultEpithet && !epithetUnlocked(id)) return;
     if (meta.charEpithet[forChar] == id) return;
     meta.charEpithet[forChar] = id;
@@ -934,7 +948,7 @@ class GameController extends ChangeNotifier {
   /// v0.72.0 The Given Name: name (or un-name) an unlocked delver. The
   /// sanitizer lives on MetaState so tests and cloud-restore share it.
   void setDelverName(String charId, String raw) {
-    if (!meta.unlockedCharacters.contains(charId)) return;
+    if (!meta.isUnlocked(charId)) return;
     final name = MetaState.sanitizeGivenName(raw);
     if (name.isEmpty) {
       if (!meta.charName.containsKey(charId)) return;
@@ -1004,10 +1018,132 @@ class GameController extends ChangeNotifier {
     weeklyMutator = rule.mutators.join('+');
   }
 
+  // -------------------------------------------------------------------------
+  // The Eternal Descent. Everything it remembers lives in meta.bountyStats: a
+  // string-to-int map that already saves, transfers and cloud-merges by
+  // maximum, so older saves need no migration and older builds ignore it.
+  // -------------------------------------------------------------------------
+
+  /// True while the run stands below the kiln, its end screen included.
+  bool get inDeep => sim?.run?['deep'] != null;
+  int get fathom => sim?.run?['deep'] as int? ?? 0;
+  int deepStat(String key) => meta.bountyStats[key] ?? 0;
+  bool get deepOpen => meta.runsWon > 0 || deepStat('deep_seen') > 0;
+  int get memoriesFound => [
+    for (var i = 1; i <= deepMemories.length; i++)
+      if (deepStat('memory_$i') > 0) i,
+  ].length;
+
+  /// The ending chosen on this summary, and a new personal depth, if any.
+  String? pendingEnding;
+  int? pendingDescentBest;
+
+  /// A won campaign can go on. Shared and curated delves end where everyone
+  /// else's do, so their results stay comparable.
+  bool get canDescend =>
+      phase == 'run_won' &&
+      dailyDate == null &&
+      weeklyIndex == null &&
+      activeCrucibleId == null &&
+      !(sim?.hasMutator('short_road') ?? true) &&
+      (inDeep || (sim?.mutators.isEmpty ?? false));
+
+  /// Step below. The win above is already banked, so nothing is at stake.
+  void descend() {
+    if (!canDescend) return;
+    _bankedThisRun = false;
+    pendingEnding = null;
+    pendingDescentBest = null;
+    pendingAchievements = const [];
+    pendingRankUp = null;
+    pendingRungOpened = null;
+    pendingDeepestFloor = null;
+    pendingEpithets = const [];
+    pendingVistas = const [];
+    pendingSettledFoe = null;
+    runFirstMet.clear();
+    runFirstFelled.clear();
+    runNewTracks.clear();
+    runTrace = RunTrace();
+    if (deepStat('deep_seen') == 0) {
+      meta.bountyStats['deep_seen'] = 1;
+      MetaStore.save(meta);
+    }
+    apply({'type': 'descend'});
+  }
+
+  /// Start a run in the drowned city.
+  void startEternal({String? character, int? seed}) {
+    if (!deepOpen) return;
+    startRun(character: character, boons: true, seed: seed, eternal: true);
+  }
+
+  bool endingOpen(String id) =>
+      id != 'remember' || memoriesFound >= deepMemories.length;
+
+  /// Choose how this descent ends. A record, never a reward.
+  void chooseEnding(String id) {
+    if (phase != 'run_won' || !inDeep || !endingOpen(id)) return;
+    if (!endings.any((e) => e.id == id)) return;
+    pendingEnding = id;
+    meta.bountyStats['ending_$id'] = 1;
+    MetaStore.save(meta);
+    audio?.playSfx('echo_ring');
+    notifyListeners();
+  }
+
+  void _bankDeep(Map run) {
+    final stats = meta.bountyStats;
+    void raise(String key, int to) {
+      if (to > (stats[key] ?? 0)) stats[key] = to;
+    }
+
+    _lightHearth();
+    final banked = run['embers'] as int? ?? 0;
+    meta.embers += banked;
+    meta.lifetimeEmbers += banked;
+    final won = sim!.phase == 'run_won';
+    final char = run['character'] as String? ?? defaultCharacter;
+    stats['deep_runs'] = (stats['deep_runs'] ?? 0) + 1;
+    final depth = (fathom - 1) * 7 + floorReached;
+    if (depth > (stats['deep_floor'] ?? 0)) {
+      if ((stats['deep_floor'] ?? 0) > 0) pendingDescentBest = depth;
+      stats['deep_floor'] = depth;
+    }
+    raise('deep_seen', 1);
+    if (won) {
+      stats['deep_wins'] = (stats['deep_wins'] ?? 0) + 1;
+      raise('deep_fathom', fathom);
+      raise('deep_fathom_$char', fathom);
+      final boss = _lastEnemyId;
+      if (boss != null && deepEnemies.containsKey(boss)) raise('felled_$boss', 1);
+      raise('sounder', 1);
+    }
+    if ((run['spared'] as int? ?? 0) > 0) raise('deep_spared', 1);
+    for (final r in (run['runes_tempered'] as List? ?? const [])) {
+      if (r is String && faceRunes.contains(r)) meta.runesTempered.add(r);
+    }
+    meta.addRunRecord({
+      ..._runRecord(result: won ? 'won' : 'lost', embers: banked),
+      'deep': fathom,
+    });
+    final fresh = unseenAchievements(meta);
+    if (fresh.isNotEmpty) {
+      pendingAchievements = fresh;
+      markSeen(meta, fresh);
+    }
+    MetaStore.save(meta);
+    unawaited(PlayGamesService.instance.pushSnapshot(meta));
+    _clearSave();
+  }
+
   /// Fast restart from the death/victory ledger: a new run (fresh seed) with
   /// the same delver and ascension, straight into the boon pick.
   void delveAgain() {
     final run = sim?.run;
+    if (sim?.hasMutator('eternal') ?? false) {
+      return startEternal(character: run?['character'] as String?);
+    }
     startRun(
       character: run?['character'] as String?,
       ascension: run?['ascension'] as int? ?? 0,
@@ -1039,6 +1175,7 @@ class GameController extends ChangeNotifier {
   /// one-shared-attempt integrity — and never without a real seed.
   bool get canRetrace =>
       phase == 'run_lost' &&
+      !inDeep &&
       dailyDate == null &&
       weeklyIndex == null &&
       (runSeed ?? 0) >= 1;
@@ -1083,6 +1220,12 @@ class GameController extends ChangeNotifier {
       runTalesHeard++;
       MetaStore.save(meta);
     }
+    for (final e in events) {
+      if (e['type'] == 'memory_found') {
+        meta.bountyStats['memory_${e['memory']}'] = 1;
+        MetaStore.save(meta);
+      }
+    }
     _handleFlash(events);
     final oath = hunt;
     if (oath != null && oath.awake) {
@@ -1108,7 +1251,25 @@ class GameController extends ChangeNotifier {
     runTrace.observe(events);
     if (_terminal.contains(sim!.phase)) _bankRun();
     _autosave();
-    audio?.handleEvents(events);
+    if (events.any((e) => e['type'] == 'dice_rolled')) {
+      audio?.playSfx(
+        AudioService.rollSoundFor(
+          (sim!.player['dice'] as List).cast<String>().map(
+            (id) => resolveRunDie(sim!.run, id).baseId,
+          ),
+        ),
+      );
+      audio?.handleEvents([
+        for (final e in events)
+          if (e['type'] != 'dice_rolled') e,
+      ]);
+      final echo = (sim!.player['echo'] as Map?) ?? const {};
+      if (echo.keys.any((d) => echoRings(sim!, int.parse('$d')))) {
+        audio?.playSfx('echo_ring');
+      }
+    } else {
+      audio?.handleEvents(events);
+    }
     final ended = events.any(
       (e) => e['type'] == 'encounter_won' || e['type'] == 'encounter_lost',
     );
@@ -1129,6 +1290,13 @@ class GameController extends ChangeNotifier {
     // v0.3.1 F5: events used to resolve with zero feedback — you only found
     // out what the ghost took mid-fight. Summarize the concrete effects.
     if (events.any((e) => e['type'] == 'event_resolved')) {
+      final found = events
+          .where((e) => e['type'] == 'memory_found')
+          .firstOrNull;
+      if (found != null) {
+        flash = deepMemories[(found['memory'] as int) - 1];
+        return;
+      }
       final summary = _eventSummary(events);
       // v0.25.0: an outcome that changed nothing (a full-HP heal, a walk-away
       // option) used to resolve silently — the F5 promise is a CONCRETE
@@ -1168,6 +1336,13 @@ class GameController extends ChangeNotifier {
           if (e['keystone'] == 'living_bastion') {
             flash = 'Living Bastion — ${e['amount']} block carried';
           }
+          break;
+        case 'memory_found':
+          final n = e['memory'] as int;
+          flash = deepMemories[n - 1];
+          break;
+        case 'die_grew':
+          flash = 'Your seed grew into a ${dieDef(e['into'] as String).name}';
           break;
         case 'keystone_taken':
           flash = '${keystoneDef(e['keystone'] as String).name} set';
@@ -1455,6 +1630,7 @@ class GameController extends ChangeNotifier {
     _bankedThisRun = true;
     final run = sim!.run;
     if (run == null) return;
+    if (inDeep) return _bankDeep(run);
     hunt?.bank(meta.bountyStats);
     if (hunt?.wild == true) {
       final key = 'wild_best_${run['character']}';
@@ -1772,8 +1948,8 @@ class GameController extends ChangeNotifier {
       cleanFloors: runTrace.marks.where((m) => m == markClean).length,
       killerName: won || killerId == null
           ? ''
-          : (enemies[killerId]?.name ?? ''),
-      bossName: won ? (enemies[bossForSeed(sim!.runSeed)]?.name ?? '') : '',
+          : (enemyOrNull(killerId)?.name ?? ''),
+      bossName: won ? (enemyOrNull(bossForRun(sim!))?.name ?? '') : '',
       embers: (run['embers'] as num?)?.toInt() ?? 0,
       short: sim!.hasMutator('short_road'),
       seed: sim!.runSeed,
@@ -1799,8 +1975,8 @@ class GameController extends ChangeNotifier {
       floor: floorReached,
       killerName: won || killerId == null
           ? ''
-          : (enemies[killerId]?.name ?? ''),
-      bossName: won ? (enemies[bossForSeed(sim!.runSeed)]?.name ?? '') : '',
+          : (enemyOrNull(killerId)?.name ?? ''),
+      bossName: won ? (enemyOrNull(bossForRun(sim!))?.name ?? '') : '',
       seed: sim!.runSeed,
     );
   }
@@ -1872,7 +2048,7 @@ class GameController extends ChangeNotifier {
   /// the date/week); everything else gets "here is the exact delve I played".
   /// Null mid-run and on the title screen.
   String? get seedChallengeShareText {
-    if (dailyDate != null || weeklyIndex != null) return null;
+    if (dailyDate != null || weeklyIndex != null || inDeep) return null;
     final s = sim;
     if (s == null || !_terminal.contains(s.phase) || s.phase == 'idle') {
       return null;

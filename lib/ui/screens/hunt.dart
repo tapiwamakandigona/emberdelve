@@ -322,20 +322,34 @@ void _fieldNotes(BuildContext context, GameController c) {
             if (hunt?.wild == true) _WildGuide(c),
             if (foe['act'] != null) ...[
               Text(
-                'Phase II • ${foe["act"]}',
+                foe['acts'] == null
+                    ? 'Phase II • ${foe["act"]}'
+                    : 'Act ${(foe['act_no'] as int? ?? 0) + 1} • ${foe["act"]}',
                 style: EmberText.h2.copyWith(color: EmberColors.gold),
               ),
               Text(foe['act_tip'] as String, style: EmberText.body),
             ] else ...[
-              if (upcoming == null) Text(_challenge(foe), style: EmberText.body),
+              if (upcoming == null)
+                Text(
+                  deepFoes[foe['id']]?.line ?? _challenge(foe),
+                  style: EmberText.body,
+                ),
               if (hunt?.awake == true && foe['boss'] == true)
                 Text(
                   upcoming != null
-                      ? 'Crown guard lasts one turn. Turn 2 opens with ${upcoming.name}. ${upcoming.tip}'
+                      ? 'Crown guard absorbs the next ${foe['block']} damage, this turn only. Then ${upcoming.name} opens. ${upcoming.tip}'
                       : 'At half HP the next turn opens with ${secondAct(foe)?.name}. The pattern below changes.',
                   style: EmberText.bodyDim,
                 ),
             ],
+            if (foeRule(ctx, foe) case final rule?)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  rule,
+                  style: EmberText.label.copyWith(color: _tide),
+                ),
+              ),
             const SizedBox(height: 18),
             for (final (i, move) in _rhythm(foe, upcoming).indexed)
               Padding(
@@ -416,16 +430,18 @@ void _fieldNotes(BuildContext context, GameController c) {
   );
 }
 
-void _paintRift(Canvas canvas, Size size) {
+void _paintRift(Canvas canvas, Size size, {bool soft = false}) {
   final w = size.width, h = size.height;
   final sky = Rect.fromLTWH(0, 0, w, h * .59);
   canvas.drawRect(
     sky,
     Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0x88b41838), Color(0x22ff8236)],
+        colors: soft
+            ? const [Color(0x66b41838), Color(0x00ff8236)]
+            : const [Color(0x88b41838), Color(0x22ff8236)],
       ).createShader(sky),
   );
   for (final x in [.14, .36, .62, .9]) {

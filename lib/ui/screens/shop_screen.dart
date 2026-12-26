@@ -20,7 +20,10 @@ class ShopScreen extends StatelessWidget {
           child: ContentClamp(
             child: Column(
               children: [
-                const SizedBox(height: Space.l),
+                if (_roomHeight(context, tall: 130) case final tall when tall > 0)
+                  _RoomArt('shop', height: tall)
+                else
+                  const SizedBox(height: Space.l),
                 const Text('The Ashmonger', style: EmberText.h1),
                 const SizedBox(height: Space.xs),
                 const Text(

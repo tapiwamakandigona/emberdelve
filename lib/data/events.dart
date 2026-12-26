@@ -24,6 +24,8 @@
 // (shuffle stream); repeats allowed only once the whole deck was seen.
 // `eventsOrder` lists every id in deterministic authoring order.
 
+import 'deep.dart' show deepEvents;
+
 class OptionDef {
   final String label;
   final Map<String, Object> effects;
@@ -728,7 +730,7 @@ const Map<String, EventDef> events = {
 };
 
 EventDef eventDef(String id) {
-  final def = events[id];
+  final def = events[id] ?? deepEvents[id];
   if (def == null) throw ArgumentError('unknown event id: $id');
   return def;
 }

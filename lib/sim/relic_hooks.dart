@@ -3,6 +3,7 @@
 // a hook value across all of them (data/relics.dart hook vocabulary). Iterated
 // in relicsOrder for determinism (though addition is order-free).
 
+import '../data/deep.dart';
 import '../data/relics.dart';
 import 'sim.dart';
 
@@ -16,6 +17,9 @@ int relicSum(Sim sim, String hook) {
     if (owned.contains(id)) {
       total += relics[id]!.hooks[hook] ?? 0;
     }
+  }
+  for (final id in deepRelicsOrder) {
+    if (owned.contains(id)) total += deepRelics[id]!.hooks[hook] ?? 0;
   }
   return total;
 }

@@ -24,6 +24,13 @@ Emberdelve uses the following third-party art. Thank you to these artists.
   pixel conversion, extending shared-wrist articulation to every playable
   model. Source prompts, hashes and authored anatomy are in `PROVENANCE.md`.
 
+- **The Eternal Descent (December 26, 2026)** — all foe sprites, the Sounder,
+  painted backdrops, room and ending scenes and the drowned city's relic icons:
+  original GPT Image 2.5-generated sources made for Emberdelve, converted to
+  native pixel sprites. The DungeonTilesetII foe derivatives above are replaced
+  by these; its coin and ember-flow sprites remain. Sources are in
+  `tool/art/descent`.
+
 ### Icons
 Icons made by **Lorc** (http://lorcblog.blogspot.com), **Delapouite** (http://delapouite.com)
 and **Skoll**, available at **https://game-icons.net**.
@@ -47,6 +54,10 @@ Fonts are credited separately in the repository (see assets/fonts).
 - **Victory fanfare** — from "10 Fanfares" by Spring Spring (opengameart.org), CC0
 - **Defeat theme** — "Defeat" by tcarisland (opengameart.org), CC BY 4.0
 
+- **"The Ember Theme", "Streets Under Water", "Bronze and Tide",
+  "She Who Keeps Count", "What the Ember Said"** — generated for Emberdelve with
+  Google Lyria 4, edited and looped for Tsoro Studios, December 2026
+
 ### Sound Effects
 
 - UI, dice, impact and inventory sounds by **Kenney** (kenney.nl), CC0
@@ -54,6 +65,8 @@ Fonts are credited separately in the repository (see assets/fonts).
 - RPG foley (swing, potion, metal ring) by **artisticdude** (opengameart.org), CC0
 - Fire crackle by **AntumDeluge** (opengameart.org), CC0
 - **"Fire Loop"** by Iwan "qubodup" Gabovitch (opengameart.org), CC BY 3.0
+- **Keep, echo, bell, chill, steam, spared, seed, contract, heavy hit and dice
+  material sounds** — synthesized for Emberdelve, December 2026
 - **Low-HP heartbeat danger loop** — synthesized for Emberdelve by Tsoro
   Studios, CC0 1.0 Universal
   https://creativecommons.org/licenses/by/3.0/

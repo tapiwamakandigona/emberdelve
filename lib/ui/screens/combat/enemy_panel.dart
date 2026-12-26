@@ -6,6 +6,26 @@
 part of '../../screens.dart';
 
 extension _CombatEnemyPanelBand on _CombatScreenState {
+  /// The caption under the foe's HP: act, its rule for your dice, and in
+  /// Wildfire how long the opening guard lasts and what comes after it.
+  String _foeLabel(BuildContext context, Map enemy, int hp, int turn) {
+    final rule = foeRule(context, enemy);
+    if (enemy['act'] != null) {
+      final roman = const ['I', 'II', 'III', 'IV'][
+          enemy['acts'] == null ? 1 : enemy['act_no'] as int? ?? 0];
+      return [
+        '$roman • ${enemy["act"]}',
+        rule ?? 'TURN $turn',
+      ].join(' • ');
+    }
+    if (rule != null) return rule;
+    final crown = crownLine(context, enemy, widget.c.hunt);
+    if (crown != null) return crown;
+    return inTheRed(hp, enemy['max_hp'] as int)
+        ? 'ENEMY HP · NEARLY SPENT · TURN $turn'
+        : 'ENEMY HP · TURN $turn';
+  }
+
   Widget _enemyPanel(BuildContext context, _Hud h) {
     final enemy = h.enemy;
     final enemyHp = h.enemyHp;
@@ -123,13 +143,7 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
                 color: inTheRed(enemyHp, enemy['max_hp'] as int)
                     ? EmberColors.gold
                     : EmberColors.danger,
-                label: enemy['act'] != null
-                    ? 'II • ${enemy["act"]} • TURN ${h.turn}'
-                    : widget.c.hunt?.wild == true && enemy['boss'] == true
-                    ? 'CROWN GUARD • PHASE II NEXT'
-                    : inTheRed(enemyHp, enemy['max_hp'] as int)
-                    ? 'ENEMY HP · NEARLY SPENT · TURN ${h.turn}'
-                    : 'ENEMY HP · TURN ${h.turn}',
+                label: _foeLabel(context, enemy, enemyHp, h.turn),
               ),
             ],
           ),

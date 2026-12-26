@@ -45,7 +45,12 @@ extension _PlanCombat on _CombatScreenState {
           await _sleep(const Duration(milliseconds: 160));
         }
         if (!mounted || widget.c.sim != sim) break;
-        if (move.action == 'block') {
+        if (move.action == 'keep') {
+          _keep(move.die);
+          if (!Motion.instance.reduced) {
+            await _sleep(const Duration(milliseconds: 160));
+          }
+        } else if (move.action == 'block') {
           _block();
           if (!Motion.instance.reduced) {
             await _sleep(const Duration(milliseconds: 230));
@@ -90,6 +95,24 @@ class _PlanSheetState extends State<_PlanSheet> {
     );
   }
 
+  Widget _keepChoice(int die) {
+    final echo = p.keepValue(die);
+    return Expanded(
+      child: OutlinedButton(
+        key: ValueKey('plan-$die-keep'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _tide,
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          minimumSize: const Size(0, 46),
+        ),
+        onPressed: echo == null
+            ? null
+            : () => setState(() => p.add(die, 'keep')),
+        child: FittedBox(child: Text('Keep ${echo == null ? "—" : "+$echo"}')),
+      ),
+    );
+  }
+
   Widget _row(int die) {
     final index = p.moves.indexWhere((m) => m.die == die);
     return Padding(
@@ -124,13 +147,22 @@ class _PlanSheetState extends State<_PlanSheet> {
                 ),
               )
             else if (p.spent(die))
-              const Expanded(
-                child: Text('Already spent', style: EmberText.micro),
+              Expanded(
+                child: Text(
+                  (p.hand.player['assigned'] as Map)['$die'] == 'keep'
+                      ? tr(context, 'Kept for next turn')
+                      : 'Already spent',
+                  style: EmberText.micro,
+                ),
               )
             else ...[
               _choice(die, 'attack'),
               const SizedBox(width: 6),
               _choice(die, 'block'),
+              if (keepCap(p.hand) > 0) ...[
+                const SizedBox(width: 6),
+                _keepChoice(die),
+              ],
             ],
           ],
         ),
@@ -203,6 +235,16 @@ class _PlanSheetState extends State<_PlanSheet> {
                     '${enemy["name"]}   ${enemy["hp"]} → ${p.foeHp} HP',
                     style: EmberText.label,
                   ),
+                  if ((enemy['block'] as int? ?? 0) > 0)
+                    Text(
+                      tr(
+                        context,
+                        'Guard {a} → {b} • gone when their turn starts',
+                        args: {'a': enemy['block'] as int, 'b': p.foeGuard},
+                      ),
+                      key: const ValueKey('plan-guard'),
+                      style: EmberText.label.copyWith(color: EmberColors.block),
+                    ),
                   Text(
                     'You   $start → ${p.life} HP    •    ${p.shield} block',
                     style: EmberText.body,

@@ -198,7 +198,8 @@ class _MapScreenState extends State<MapScreen>
                                 // line holds still all run. A record beyond this
                                 // map's floors (short road after a long career)
                                 // has no line to draw.
-                                if (c.meta.bestFloor > 0 &&
+                                if (!c.inDeep &&
+                                    c.meta.bestFloor > 0 &&
                                     c.meta.bestFloor < layers)
                                   IgnorePointer(
                                     child: RepaintBoundary(
@@ -252,7 +253,7 @@ class _MapScreenState extends State<MapScreen>
                 // v0.83.0 The Depth Gauge: the live depth, stated where the
                 // descent is chosen — same layer numbers the run record and
                 // the lantern (v0.82.0) already use.
-                'Floor $curLayer of $layers · Tap a glowing node to descend · Pool: ${(st['player'] as Map)['dice'].length} dice · ${(run['relics'] as List).length} relics',
+                '${c.inDeep ? 'Fathom ${c.fathom} · ' : ''}Floor $curLayer of $layers · Tap a glowing node to descend · Pool: ${(st['player'] as Map)['dice'].length} dice · ${(run['relics'] as List).length} relics',
                 style: EmberText.micro,
                 textAlign: TextAlign.center,
               ),

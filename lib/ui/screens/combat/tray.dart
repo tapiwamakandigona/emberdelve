@@ -40,7 +40,9 @@ extension _CombatTrayBand on _CombatScreenState {
                         !combos.hasStraight) {
                       return const SizedBox.shrink();
                     }
-                    final chord = widget.c.hunt?.wild == true ? harmony(combos) : null;
+                    final chord = widget.c.hunt?.wild == true
+                        ? harmony(combos)
+                        : null;
                     final badges = <({String label, IconData icon, Color color})>[
                       if (combos.pairs.isNotEmpty)
                         (
@@ -75,7 +77,10 @@ extension _CombatTrayBand on _CombatScreenState {
                       padding: const EdgeInsets.only(bottom: Space.xs),
                       child: TweenAnimationBuilder<double>(
                         key: ValueKey('synergy-pop-$_rollGen-${badges.length}'),
-                        tween: Tween(begin: Motion.instance.reduced ? 1.0 : 0.82, end: 1.0),
+                        tween: Tween(
+                          begin: Motion.instance.reduced ? 1.0 : 0.82,
+                          end: 1.0,
+                        ),
                         duration: Motion.instance.reduced
                             ? Duration.zero
                             : const Duration(milliseconds: 240),
@@ -160,54 +165,68 @@ extension _CombatTrayBand on _CombatScreenState {
                           child: _WildDie(
                             hunt: widget.c.hunt,
                             index: i,
-                            child: _trayChip(
-                              chipScale,
-                              DieChip(
-                                dice0[i - 1],
-                                skin: widget.c.activeRunSkin,
-                                run: widget.c.state?['run'] as Map?,
-                                value: rolled != null ? rolled[i - 1] : null,
-                                assigned: assigned['$i'] != null,
-                                selected: _rerollMode
-                                    ? _rerollSel.contains(i)
-                                    : selected == i,
-                                maxed: maxed != null && maxed[i - 1],
-                                contribution: _assignedValue[i],
-                                flight: true, // LFP-1: thrown, not refreshed
-                                onSettle: Haptics.light, // LFP-1b rattle
-                                rollToken: _rollGen * 4096 + (_reflyGen[i] ?? 0),
-                                // 50 ms cascade so the tumble reads left-to-right.
-                                tumbleDelayMs: (i - 1) * 50,
-                                // v0.3.1 F1/F2: selection is pure UI state, so dice
-                                // stay tappable during choreography; a spent die
-                                // answers with an explicit call-out instead of
-                                // silently eating the tap.
-                                onTap: rolled == null
-                                    ? null
-                                    : assigned['$i'] != null
-                                    ? () => _note(
-                                        'ALREADY ASSIGNED',
-                                        color: EmberColors.textDim,
-                                        icon: Icons.do_not_disturb_alt,
-                                      )
-                                    : _rerollMode
-                                    ? () => _ui(
-                                        () => _rerollSel.contains(i)
-                                            ? _rerollSel.remove(i)
-                                            : _rerollSel.add(i),
-                                      )
-                                    : () {
-                                        Haptics.light();
-                                        _ui(
-                                          () =>
-                                              selected = selected == i ? null : i,
-                                        );
-                                        if (selected != null) {
-                                          widget.c.tourMoment(
-                                            TourMoment.diePicked,
+                            child: _EchoDie(
+                              sim: widget.c.sim,
+                              index: i,
+                              child: _trayChip(
+                                chipScale,
+                                DieChip(
+                                  dice0[i - 1],
+                                  skin: widget.c.activeRunSkin,
+                                  run: widget.c.state?['run'] as Map?,
+                                  // A kept die shows its face before the throw.
+                                  value: rolled != null
+                                      ? rolled[i - 1]
+                                      : ((h.player['kept'] as Map?)?['$i']
+                                                as Map?)?['face']
+                                            as int?,
+                                  assigned:
+                                      assigned['$i'] != null &&
+                                      assigned['$i'] != 'keep',
+                                  selected: _rerollMode
+                                      ? _rerollSel.contains(i)
+                                      : selected == i,
+                                  maxed: maxed != null && maxed[i - 1],
+                                  contribution: _assignedValue[i],
+                                  flight: true, // LFP-1: thrown, not refreshed
+                                  onSettle: Haptics.light, // LFP-1b rattle
+                                  rollToken: _tokenFor(i),
+                                  // 50 ms cascade so the tumble reads left-to-right.
+                                  tumbleDelayMs: (i - 1) * 50,
+                                  // v0.3.1 F1/F2: selection is pure UI state, so dice
+                                  // stay tappable during choreography; a spent die
+                                  // answers with an explicit call-out instead of
+                                  // silently eating the tap.
+                                  onTap: rolled == null
+                                      ? null
+                                      : assigned['$i'] == 'keep'
+                                      ? () => _keep(i)
+                                      : assigned['$i'] != null
+                                      ? () => _note(
+                                          'ALREADY ASSIGNED',
+                                          color: EmberColors.textDim,
+                                          icon: Icons.do_not_disturb_alt,
+                                        )
+                                      : _rerollMode
+                                      ? () => _ui(
+                                          () => _rerollSel.contains(i)
+                                              ? _rerollSel.remove(i)
+                                              : _rerollSel.add(i),
+                                        )
+                                      : () {
+                                          Haptics.light();
+                                          _ui(
+                                            () => selected = selected == i
+                                                ? null
+                                                : i,
                                           );
-                                        }
-                                      },
+                                          if (selected != null) {
+                                            widget.c.tourMoment(
+                                              TourMoment.diePicked,
+                                            );
+                                          }
+                                        },
+                                ),
                               ),
                             ),
                           ),

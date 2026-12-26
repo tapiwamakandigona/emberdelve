@@ -28,6 +28,17 @@ class TitleScreen extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         const Vignette(strength: 0.55),
+        // The shaft stays visible around the hearth; the menu sits on dark.
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x33141019), Color(0x59141019), Color(0xD9141019)],
+              stops: [0, .32, .56],
+            ),
+          ),
+        ),
         EmberDrift(count: 30, warm: warm, bright: bright),
         // Scroll-safe shell: on tall phones the Spacers breathe as before; on
         // short screens (<=320x568) the column scrolls instead of overflowing.
@@ -319,6 +330,7 @@ class TitleScreen extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: Space.m),
+                                _EternalEntry(c),
                                 // Daily Delve: one shared seed per local calendar date — everyone
                                 // gets the same delve. No streaks, no expiry pressure (§Ethics).
                                 SizedBox(
@@ -914,7 +926,7 @@ class _GatheredHearth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unlocked = [
-      for (final id in charactersOrder)
+      for (final id in [...charactersOrder, ...deepCharactersOrder])
         if (m.isUnlocked(id)) id,
     ];
     // Alternate seats around the fire in unlock-price order: even index

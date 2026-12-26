@@ -33,93 +33,110 @@ class EventScreen extends StatelessWidget {
     // scroll for the longest rooms). A smaller glyph and a tighter top gap
     // let every room's prose sit whole above the pinned choices.
     final short = MediaQuery.sizeOf(context).height < 640;
-    return Column(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        _TopBar(c),
-        // Tablet clamp (v0.26.0): HUD stays full-width, content columns cap
-        // at kMaxContentWidth so 800dp tablets don't stretch the buttons.
-        Expanded(
-          child: ContentClamp(
-            child: Column(
-              children: [
-                SizedBox(height: short ? Space.m : Space.xl),
-                // Long event prose scrolls on short screens; the choice buttons stay
-                // pinned in the thumb zone below.
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.l),
-                    child: Column(
-                      children: [
-                        if (def.id == 'ember_wardens_rest')
-                          RepaintBoundary(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: Motion.instance.reduced
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 1600),
-                              builder: (_, v, _) => CustomPaint(
-                                size: Size(short ? 120 : 294, short ? 56 : 137),
-                                painter: _WardenMemorial(v),
+        _RoomBackdrop(c.inDeep ? 'deep' : 'event', dim: .2),
+        Column(
+          children: [
+            _TopBar(c),
+            // Tablet clamp (v0.26.0): HUD stays full-width, content columns cap
+            // at kMaxContentWidth so 800dp tablets don't stretch the buttons.
+            Expanded(
+              child: ContentClamp(
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: _roomHeight(context) > 0
+                          ? _roomHeight(context, tall: 110) * .7
+                          : short
+                          ? Space.m
+                          : Space.xl,
+                    ),
+                    // Long event prose scrolls on short screens; the choice buttons stay
+                    // pinned in the thumb zone below.
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.l,
+                        ),
+                        child: Column(
+                          children: [
+                            if (def.id == 'ember_wardens_rest')
+                              RepaintBoundary(
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0, end: 1),
+                                  duration: Motion.instance.reduced
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 1600),
+                                  builder: (_, v, _) => CustomPaint(
+                                    size: Size(
+                                      short ? 120 : 294,
+                                      short ? 56 : 137,
+                                    ),
+                                    painter: _WardenMemorial(v),
+                                  ),
+                                ),
+                              )
+                            else
+                              Image.asset(
+                                Art.eventIcon(def.id),
+                                width: short ? 56 : 96,
+                                height: short ? 56 : 96,
+                                filterQuality: FilterQuality.medium,
                               ),
+                            SizedBox(height: short ? Space.m : Space.l),
+                            Text(
+                              def.name,
+                              style: EmberText.h1,
+                              textAlign: TextAlign.center,
                             ),
-                          )
-                        else
-                          Image.asset(
-                            Art.eventIcon(def.id),
-                            width: short ? 56 : 96,
-                            height: short ? 56 : 96,
-                            filterQuality: FilterQuality.medium,
-                          ),
-                        SizedBox(height: short ? Space.m : Space.l),
-                        Text(
-                          def.name,
-                          style: EmberText.h1,
-                          textAlign: TextAlign.center,
+                            const SizedBox(height: Space.m),
+                            Text(
+                              def.text,
+                              style: EmberText.body,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: Space.m),
-                        Text(
-                          def.text,
-                          style: EmberText.body,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.m),
-                for (var i = 0; i < def.options.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Space.l,
-                      0,
-                      Space.l,
-                      Space.m,
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: EmberButton(
-                        countedOptionLabel(c, def.options[i]),
-                        // Options the sim would reject render DISABLED instead of
-                        // inviting a tap that only spawns a "Not enough gold" toast
-                        // (2026-07-24: a 0-gold peddler showed a glowing primary
-                        // "Buy (35 gold)" CTA). Mirrors runEventChoose's validation.
-                        primary: i == 0 && _legal(def.options[i].effects),
-                        // Icon telegraphs the option's payoff/risk at a glance
-                        // (wordiness pass 2026-07-24).
-                        icon: _optionIcon(def.options[i].effects),
-                        onTap: _legal(def.options[i].effects)
-                            ? () => c.apply({
-                                'type': 'event_choose',
-                                'option': i + 1,
-                              })
-                            : null,
                       ),
                     ),
-                  ),
-                const SizedBox(height: Space.s),
-              ],
+                    const SizedBox(height: Space.m),
+                    for (var i = 0; i < def.options.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Space.l,
+                          0,
+                          Space.l,
+                          Space.m,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: EmberButton(
+                            countedOptionLabel(c, def.options[i]),
+                            // Options the sim would reject render DISABLED instead of
+                            // inviting a tap that only spawns a "Not enough gold" toast
+                            // (2026-07-24: a 0-gold peddler showed a glowing primary
+                            // "Buy (35 gold)" CTA). Mirrors runEventChoose's validation.
+                            primary: i == 0 && _legal(def.options[i].effects),
+                            // Icon telegraphs the option's payoff/risk at a glance
+                            // (wordiness pass 2026-07-24).
+                            icon: _optionIcon(def.options[i].effects),
+                            onTap: _legal(def.options[i].effects)
+                                ? () => c.apply({
+                                    'type': 'event_choose',
+                                    'option': i + 1,
+                                  })
+                                : null,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: Space.s),
+                  ],
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
@@ -146,7 +163,12 @@ class EventScreen extends StatelessWidget {
     if (e.containsKey('gain_die') || e.containsKey('gain_random_die')) {
       return Icons.casino;
     }
-    if (e.containsKey('gain_random_relic')) return Icons.auto_awesome;
+    if (e.containsKey('debt_fights')) return Icons.history_edu;
+    if (e.containsKey('memory')) return Icons.menu_book;
+    if (e.containsKey('gain_random_relic') ||
+        e.containsKey('gain_deep_relic')) {
+      return Icons.auto_awesome;
+    }
     if (e.containsKey('heal_pct')) return Icons.healing;
     if (e.containsKey('max_hp')) return Icons.favorite;
     if (e.containsKey('gold') || e.containsKey('gold_after')) return Icons.paid;

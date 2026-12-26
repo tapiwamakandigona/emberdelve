@@ -448,7 +448,10 @@ class MetaState {
   /// one was given, else the roster name. EVERY surface that speaks OF a
   /// delver (picker, summary, ledger, card banking) goes through this.
   String nameFor(String charId) =>
-      charName[charId] ?? characters[charId]?.name ?? charId;
+      charName[charId] ??
+      characters[charId]?.name ??
+      deepCharacters[charId]?.name ??
+      charId;
 
   /// Pure name hygiene: trim, collapse inner whitespace, strip control
   /// characters, clamp to 16 chars. Empty result means "no name given".
@@ -759,7 +762,8 @@ class MetaState {
 
   bool isUnlocked(String characterId) =>
       unlockedCharacters.contains(characterId) ||
-      characterId == defaultCharacter;
+      characterId == defaultCharacter ||
+      (characterId == 'sounder' && (bountyStats['sounder'] ?? 0) > 0);
 
   /// The cheapest still-locked character, or null if all unlocked.
   CharacterDef? get nextUnlockTarget {

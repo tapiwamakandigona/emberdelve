@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'catalog.dart';
+import 'deep_catalog.dart';
 
 const languageChoices = <String, String>{
   'system': 'System',
@@ -44,6 +45,7 @@ String translated(
 }) {
   var value =
       interfaceCatalog[languageCode]?[english] ??
+      deepCatalog[languageCode]?[english] ??
       (languageCode == 'ko' ? koContentCatalog[english] : null) ??
       english;
   // Replace placeholders in ONE pass. A player's name containing "{name}"

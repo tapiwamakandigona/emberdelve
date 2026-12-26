@@ -49,6 +49,17 @@ class MapCfg {
   });
 }
 
+/// The Eternal Descent: seven layers, narrow streets, one elite at least and
+/// a fire beside the last door.
+const MapCfg deepCfg = MapCfg(
+  layers: 7,
+  maxNodes: 3,
+  eliteFromLayer: 3,
+  restGuaranteeLayer: 6,
+  shopFromLayer: 2,
+  shopGuaranteeLayer: 3,
+);
+
 /// v0.49.0 The Shorter Road: the Short Delve's map shape. Six layers instead
 /// of nine — a true run (elite, rest, shop, boss) in roughly half a sit.
 /// Guarantee layers are pulled forward proportionally so the format keeps the

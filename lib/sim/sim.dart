@@ -50,6 +50,7 @@ final Map<String, Handler> _handlers = {
   'assign': combatAssign,
   'reroll': combatReroll,
   'reroll_risky': combatRerollRisky,
+  'keep': combatKeep,
   'end_turn': combatEndTurn,
   'choose_reward': runChooseReward,
   'rest': runRest,
@@ -60,6 +61,7 @@ final Map<String, Handler> _handlers = {
   'event_choose': runEventChoose,
   'choose_boon': runChooseBoon,
   'choose_keystone': runChooseKeystone,
+  'descend': runDescend,
 };
 
 class Sim {

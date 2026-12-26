@@ -65,6 +65,7 @@ class _RestScreenState extends State<RestScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
+        _RoomBackdrop(c.inDeep ? 'deep' : 'rest'),
         const EmberDrift(count: 16, opacity: 0.6),
         Column(
           children: [

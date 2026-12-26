@@ -127,7 +127,10 @@ void main() {
     await tester.scrollUntilVisible(victoryPin, 400, scrollable: scrollable);
     // scrollUntilVisible can leave the row at the very bottom edge where
     // taps miss — pull it well into the viewport first.
-    await tester.drag(scrollable, const Offset(0, -250), warnIfMissed: false);
+    await Scrollable.ensureVisible(
+      tester.element(victoryPin),
+      alignment: 0.5,
+    );
     await tester.pump();
     Color pinColor(String key) => tester
         .widget<Icon>(

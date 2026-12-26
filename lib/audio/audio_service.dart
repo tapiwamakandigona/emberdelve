@@ -30,6 +30,11 @@ class AudioService {
     'boss_combat': 'audio/music/boss_combat.ogg',
     'victory': 'audio/music/victory.ogg',
     'defeat': 'audio/music/defeat.ogg',
+    'hearthside': 'audio/music/hearthside.ogg',
+    'nadir_map': 'audio/music/nadir_map.ogg',
+    'nadir_combat': 'audio/music/nadir_combat.ogg',
+    'nadir_boss': 'audio/music/nadir_boss.ogg',
+    'nadir_ending': 'audio/music/nadir_ending.ogg',
   };
 
   static const Map<String, String> sfxPaths = {
@@ -54,7 +59,43 @@ class AudioService {
     'whoosh': 'audio/sfx/whoosh.ogg',
     'ember_ambience_loop': 'audio/sfx/ember_ambience_loop.ogg',
     'danger_loop': 'audio/sfx/danger_loop.ogg',
+    'die_keep': 'audio/sfx/die_keep.ogg',
+    'echo_ring': 'audio/sfx/echo_ring.ogg',
+    'bell_toll': 'audio/sfx/bell_toll.ogg',
+    'chill': 'audio/sfx/chill.ogg',
+    'steam': 'audio/sfx/steam.ogg',
+    'spared': 'audio/sfx/spared.ogg',
+    'seed_grow': 'audio/sfx/seed_grow.ogg',
+    'contract': 'audio/sfx/contract.ogg',
+    'crit': 'audio/sfx/crit.ogg',
+    'dice_iron': 'audio/sfx/dice_iron.ogg',
+    'dice_glass': 'audio/sfx/dice_glass.ogg',
+    'dice_stone': 'audio/sfx/dice_stone.ogg',
   };
+
+  /// What the throw sounds like: the heaviest material in the pool leads, so
+  /// a hand of Iron or Rime is audible before the faces are readable.
+  static String rollSoundFor(Iterable<String> dieIds) {
+    var iron = 0, glass = 0, stone = 0, n = 0;
+    for (final id in dieIds) {
+      n++;
+      if (id.contains('blade') || id.contains('aegis') || id.contains('brand') ||
+          id.contains('ward') || id.contains('bulwark') || id.contains('fury')) {
+        iron++;
+      } else if (id.contains('rime') || id.contains('mirror') ||
+          id.contains('tide') || id.contains('nadir')) {
+        glass++;
+      } else if (id.contains('titan') || id.contains('hollow') ||
+          id.contains('seed') || id.contains('d10') || id.contains('d12')) {
+        stone++;
+      }
+    }
+    if (n == 0) return 'dice_roll';
+    if (iron * 5 >= n * 2) return 'dice_iron';
+    if (glass * 3 >= n) return 'dice_glass';
+    if (stone * 5 >= n * 2) return 'dice_stone';
+    return 'dice_roll';
+  }
 
   /// Immediate SFX per sim event type. Combat impacts (whoosh, hits, deaths,
   /// stings) are deliberately absent — the combat screen times those to the
@@ -72,6 +113,17 @@ class AudioService {
     'event_shown': 'event_page',
     'embers_gained': 'ember_gain',
     'relic_gained': 'unlock',
+    'die_kept': 'die_keep',
+    'die_released': 'ui_back',
+    'chilled': 'chill',
+    'steam_burst': 'steam',
+    'act_opened': 'bell_toll',
+    'descended': 'bell_toll',
+    'scales_even': 'echo_ring',
+    'foe_spared': 'spared',
+    'die_grew': 'seed_grow',
+    'contract_signed': 'contract',
+    'memory_found': 'echo_ring',
   };
 
   AudioSettings settings;
@@ -190,7 +242,24 @@ class AudioService {
     bool eliteFight = false,
     double mapDepth = 0,
     String? hearthSong,
+    bool deep = false,
   }) {
+    if (deep) {
+      switch (phase) {
+        case 'player_turn':
+          return bossFight ? 'nadir_boss' : 'nadir_combat';
+        case 'run_won':
+          return 'nadir_ending';
+        case 'boon':
+        case 'map':
+        case 'reward':
+        case 'keystone':
+        case 'shop':
+        case 'event':
+        case 'rest':
+          return 'nadir_map';
+      }
+    }
     switch (phase) {
       case 'player_turn':
         if (bossFight) return 'boss_combat';
@@ -229,6 +298,7 @@ class AudioService {
     bool eliteFight = false,
     double mapDepth = 0,
     String? hearthSong,
+    bool deep = false,
   }) async {
     final key = musicKeyForPhase(
       phase,
@@ -236,6 +306,7 @@ class AudioService {
       eliteFight: eliteFight,
       mapDepth: mapDepth,
       hearthSong: hearthSong,
+      deep: deep,
     );
     if (phase == 'map') {
       setAmbience(true, level: mapAmbienceLevel(mapDepth));
@@ -243,7 +314,8 @@ class AudioService {
       setAmbience(_ambientPhase(phase));
     }
     if (key == _musicKey) return;
-    final sting = key == 'victory' || key == 'defeat';
+    final sting =
+        key == 'victory' || key == 'defeat' || key == 'nadir_ending';
     await playMusic(key!, loop: !sting);
   }
 

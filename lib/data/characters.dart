@@ -25,6 +25,9 @@ class CharacterDef {
   /// start_run. These are the SMITH'S marks, not the player's — they do
   /// not count toward tempers_used, runes_tempered, or the temper cap.
   final List<Map<String, Object>> startTempers;
+
+  /// Dice this delver may keep per turn on any floor (0: only in the Deep).
+  final int keep;
   const CharacterDef(
     this.id,
     this.name,
@@ -34,6 +37,7 @@ class CharacterDef {
     this.startRelic,
     this.unlockEmbers = 0,
     this.startTempers = const [],
+    this.keep = 0,
   });
 }
 
@@ -419,4 +423,21 @@ const Map<String, CharacterDef> characters = {
 };
 
 CharacterDef characterDef(String? id) =>
-    characters[id] ?? characters[defaultCharacter]!;
+    characters[id] ?? deepCharacters[id] ?? characters[defaultCharacter]!;
+
+/// Delvers found below rather than bought at the hearth. Kept out of
+/// [charactersOrder] so roster achievements keep the totals players already
+/// completed.
+const List<String> deepCharactersOrder = ['sounder'];
+
+const Map<String, CharacterDef> deepCharacters = {
+  'sounder': CharacterDef(
+    'sounder',
+    'The Sounder',
+    'She drops a line and waits for the bottom to answer. Keeps one die a '
+        'turn on every floor, and it comes back louder.',
+    maxHp: 26,
+    startDice: ['d6_tide', 'd6', 'd4_seed'],
+    keep: 1,
+  ),
+};

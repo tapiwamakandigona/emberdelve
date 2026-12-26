@@ -16,6 +16,7 @@ class KeystoneScreen extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
+        _RoomBackdrop(c.inDeep ? 'deep' : 'boon'),
         const Vignette(strength: 0.5),
         const EmberDrift(count: 16, opacity: 0.6),
         Column(

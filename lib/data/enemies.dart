@@ -19,6 +19,8 @@
 // the v0.3.0 features; it had drifted to 100% pre-rebalance). Late-band
 // regulars threaten ~19-28/turn, elites ~21-31, boss ~23-32 with a block cycle.
 
+import 'deep.dart' show deepEnemies;
+
 class Intent {
   // attack | block | attack_block
   // v0.47.0 response puzzles (docs/improvements/v0.47.0-answered-blow-design.md):
@@ -608,7 +610,10 @@ const Map<String, EnemyDef> enemies = {
 };
 
 EnemyDef enemyDef(String id) {
-  final def = enemies[id];
+  final def = enemies[id] ?? deepEnemies[id];
   if (def == null) throw ArgumentError('unknown enemy id: $id');
   return def;
 }
+
+/// [enemyDef] for ids that may come from old saves: null when unknown.
+EnemyDef? enemyOrNull(String? id) => enemies[id] ?? deepEnemies[id];

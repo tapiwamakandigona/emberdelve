@@ -16,6 +16,7 @@
 //   * the shown intent resolves EXACTLY as shown — never rerolled by the game
 //   * randomness decides what you roll, never how a stated action resolves
 
+import '../data/deep.dart';
 import '../data/enemies.dart';
 import 'assignment.dart';
 import 'combos.dart';
@@ -198,11 +199,30 @@ void combatBegin(
     return v < 1 ? 1 : v;
   }
 
-  final pattern = [
-    for (final it in def.pattern)
+  // The Deep: each fathom below the first raises the stakes evenly, and a
+  // signed contract makes the next foes hit harder. Both are zero above.
+  final fathom = sim.run?['deep'] as int? ?? 0;
+  var deepAmount = fathom > 1 ? (fathom - 1) * 5 : 0;
+  if (fathom > 1) {
+    hp = (hp * (1 + 0.25 * (fathom - 1))).round();
+  }
+  final debt = sim.run?['debt'] as Map?;
+  if (debt != null) {
+    deepAmount += debt['attack'] as int;
+    final left = (debt['fights'] as int) - 1;
+    if (left <= 0) {
+      sim.run!.remove('debt');
+    } else {
+      debt['fights'] = left;
+    }
+  }
+
+  List<Map<String, Object?>> scaled(List<Intent> moves) => [
+    for (final it in moves)
       {
         'kind': it.kind,
-        'amount': adjusted(it.amount),
+        'amount':
+            adjusted(it.amount) + (it.kind == 'block' ? 0 : deepAmount),
         if (it.kind == 'attack_block')
           'block': (it.block + ascAmount + diffAmount) < 0
               ? 0
@@ -214,6 +234,8 @@ void combatBegin(
         if (it.kind == 'charge') 'threshold': it.block < 1 ? 1 : it.block,
       },
   ];
+  final pattern = scaled(def.pattern);
+  final deepFoe = deepFoes[def.id];
   final enemy = <String, dynamic>{
     'id': def.id,
     'name': def.name,
@@ -226,6 +248,24 @@ void combatBegin(
     'pattern_index': 1,
     // v0.47.0: dice damage dealt into a telegraphed charge this turn.
     'charge_taken': 0,
+    if (deepFoe != null) ...{
+      if (deepFoe.trait != null) 'trait': deepFoe.trait!.name,
+      if (deepFoe.trait != null) 'trait_n': deepFoe.n,
+      if (deepFoe.act.isNotEmpty) 'act': deepFoe.act,
+      if (deepFoe.act.isNotEmpty) 'act_tip': deepFoe.line,
+      if (deepFoe.acts.isNotEmpty)
+        'acts': [
+          for (final act in deepFoe.acts)
+            {
+              'name': act.name,
+              'tip': act.tip,
+              'below': act.below,
+              'trait': act.trait?.name,
+              'n': act.n,
+              'moves': scaled(act.pattern),
+            },
+        ],
+    },
   };
   enemy['intent'] = Map<String, Object?>.from(pattern[0]);
   sim.enemy = enemy;
@@ -249,6 +289,7 @@ void combatBegin(
   sim.player['bellows_action'] = null;
   sim.player['bellows_streak'] = 0;
   enemy['burn'] = 0;
+  _clearKeep(sim);
   _push(events, {
     'type': 'encounter_started',
     'enemy': enemy['id'],
@@ -257,6 +298,17 @@ void combatBegin(
     'elite': elite,
   });
   _applyTurnBlock(sim, events);
+  final cost = relicSum(sim, 'fight_cost');
+  if (cost > 0) {
+    final left = (sim.player['hp'] as int) - cost;
+    sim.player['hp'] = left < 1 ? 1 : left;
+    _push(events, {
+      'type': 'hp_paid',
+      'amount': cost,
+      'hp': sim.player['hp'],
+      'source': 'unlit_crown',
+    });
+  }
   // Overkill splash carried over from the previous encounter (m4 §4).
   final splash = sim.run?['pending_splash'] as int? ?? 0;
   if (splash > 0) {
@@ -274,6 +326,163 @@ void combatBegin(
     }
   }
   _push(events, _intentEvent(enemy));
+}
+
+// ---------------------------------------------------------------------------
+// The Deep: keeping dice. A kept die sits out this turn, holds its face into
+// the next one and carries an Echo that joins its value when it is spent.
+// Player keys appear only once keeping is possible, so runs above the kiln
+// keep byte-identical state and hashes.
+// ---------------------------------------------------------------------------
+
+/// Dice this run may keep each turn. 0 means the rule is not in play.
+int keepCap(Sim sim) {
+  final base = sim.run?['keep'] as int? ?? 0;
+  return base <= 0 ? 0 : base + relicSum(sim, 'keep_cap');
+}
+
+/// Echo [die] will carry into the next turn if it is kept now.
+int echoAfterKeep(Sim sim, int die) {
+  final id = (sim.player['dice'] as List)[die - 1] as String;
+  final mod =
+      resolveRunDie(sim.run, id).def.mods['echo_bonus'] as int? ?? 0;
+  final step = echoStep + relicSum(sim, 'echo_flat') + mod;
+  final cap = step * (echoRungs + relicSum(sim, 'echo_rungs'));
+  final now = (sim.player['echo'] as Map?)?['$die'] as int? ?? 0;
+  return now + step > cap ? cap : now + step;
+}
+
+/// True once keeping [die] again would add nothing.
+bool echoRings(Sim sim, int die) {
+  final now = (sim.player['echo'] as Map?)?['$die'] as int? ?? 0;
+  return now > 0 && echoAfterKeep(sim, die) <= now;
+}
+
+int keptCount(Sim sim) =>
+    ((sim.player['assigned'] as Map?) ?? const {}).values
+        .where((v) => v == 'keep')
+        .length;
+
+void _clearKeep(Sim sim) {
+  if (keepCap(sim) <= 0) return;
+  sim.player['echo'] = <String, int>{};
+  sim.player['kept'] = <String, Object?>{};
+  sim.player['last_face'] = 0;
+}
+
+/// Raise or lower the shown hit. The badge always prints what will land.
+void _nudgeIntent(Map enemy, int by) {
+  final intent = enemy['intent'] as Map;
+  if (!const {'attack', 'attack_block', 'charge'}.contains(intent['kind'])) {
+    return;
+  }
+  final next = (intent['amount'] as int) + by;
+  intent['amount'] = next < 0 ? 0 : next;
+}
+
+/// cmd: { type:"keep", die:<1-based index> } — keep an unspent die, or take
+/// back a die kept this turn. Consumes no randomness.
+void combatKeep(Sim sim, Map cmd, List<Map<String, Object?>> events) {
+  if (sim.phase != 'player_turn' || sim.enemy == null) {
+    return _invalid(events, 'not_player_turn');
+  }
+  if (sim.combatOver != null) return _invalid(events, 'encounter_over');
+  final cap = keepCap(sim);
+  if (cap <= 0) return _invalid(events, 'keep_unavailable');
+  final rolled = (sim.player['rolled'] as List?)?.cast<int>();
+  if (rolled == null) return _invalid(events, 'roll_first');
+  final die = cmd['die'];
+  if (die is! int || die < 1 || die > rolled.length) {
+    return _invalid(events, 'no_such_die');
+  }
+  final assigned = sim.player['assigned'] as Map;
+  final held = assigned['$die'];
+  if (held != null && held != 'keep') {
+    return _invalid(events, 'die_already_assigned');
+  }
+  final enemy = sim.enemy!;
+  final guard = relicSum(sim, 'keep_block');
+  final hunger = enemy['trait'] == FoeTrait.hungry.name
+      ? enemy['trait_n'] as int
+      : 0;
+  if (held == 'keep') {
+    if (guard > 0 && (sim.player['block'] as int) < guard) {
+      return _invalid(events, 'keep_block_spent');
+    }
+    assigned.remove('$die');
+    sim.player['block'] = (sim.player['block'] as int) - guard;
+    if (hunger > 0) _nudgeIntent(enemy, -hunger);
+    _push(events, {'type': 'die_released', 'die': die});
+    if (hunger > 0) _push(events, _intentEvent(enemy));
+    return;
+  }
+  if (keptCount(sim) >= cap) return _invalid(events, 'keep_full');
+  assigned['$die'] = 'keep';
+  _push(events, {
+    'type': 'die_kept',
+    'die': die,
+    'face': rolled[die - 1],
+    'echo': echoAfterKeep(sim, die),
+  });
+  if (guard > 0) {
+    sim.player['block'] = (sim.player['block'] as int) + guard;
+    _push(events, {
+      'type': 'block_gained',
+      'amount': guard,
+      'total_block': sim.player['block'],
+      'source': 'relic',
+    });
+  }
+  if (hunger > 0) {
+    _nudgeIntent(enemy, hunger);
+    _push(events, _intentEvent(enemy));
+  }
+}
+
+/// Called while the turn is closing, before the hand is cleared.
+Map<String, Object?> _keptHand(Sim sim) {
+  final assigned = sim.player['assigned'] as Map;
+  final rolled = (sim.player['rolled'] as List?)?.cast<int>();
+  if (rolled == null) return <String, Object?>{};
+  return {
+    for (var i = 1; i <= rolled.length; i++)
+      if (assigned['$i'] == 'keep')
+        '$i': {
+          'face': rolled[i - 1],
+          'max': (sim.player['rolled_max'] as List)[i - 1],
+          'natural': (sim.player['rolled_face'] as List)[i - 1],
+          'echo': echoAfterKeep(sim, i),
+        },
+  };
+}
+
+/// A boss opens its next act on the first turn that starts low enough. Acts
+/// can be skipped by a big enough turn, but damage is never held back.
+void _openAct(Sim sim, List<Map<String, Object?>> events) {
+  final enemy = sim.enemy!;
+  final acts = enemy['acts'] as List?;
+  if (acts == null) return;
+  final hp = enemy['hp'] as int, full = enemy['max_hp'] as int;
+  final from = enemy['act_no'] as int? ?? 0;
+  var to = from;
+  for (var i = from; i < acts.length; i++) {
+    if (hp * 100 <= full * ((acts[i] as Map)['below'] as int)) to = i + 1;
+  }
+  if (to == from) return;
+  final act = acts[to - 1] as Map;
+  enemy['act_no'] = to;
+  enemy['act'] = act['name'];
+  enemy['act_tip'] = act['tip'];
+  if (act['trait'] == null) {
+    enemy.remove('trait');
+    enemy.remove('trait_n');
+  } else {
+    enemy['trait'] = act['trait'];
+    enemy['trait_n'] = act['n'];
+  }
+  enemy['pattern'] = act['moves'];
+  enemy['pattern_index'] = 1;
+  _push(events, {'type': 'act_opened', 'act': act['name'], 'no': to + 1});
 }
 
 // ---------------------------------------------------------------------------
@@ -305,10 +514,11 @@ void _detectAndApplyCombos(Sim sim, List<Map<String, Object?>> events) {
   if (combos.hasTriple && sim.player['ignited'] != true) {
     sim.player['ignited'] = true;
     final enemy = sim.enemy!;
-    enemy['burn'] = (enemy['burn'] as int? ?? 0) + igniteBurnStacks;
+    final stacks = igniteBurnStacks + relicSum(sim, 'ignite_flat');
+    enemy['burn'] = (enemy['burn'] as int? ?? 0) + stacks;
     _push(events, {
       'type': 'burn_applied',
-      'stacks': igniteBurnStacks,
+      'stacks': stacks,
       'total_burn': enemy['burn'],
       'target': enemy['id'],
     });
@@ -324,6 +534,16 @@ void _detectAndApplyCombos(Sim sim, List<Map<String, Object?>> events) {
     if (sim.player['free_reroll_next'] != true) {
       sim.player['free_reroll_next'] = true;
       _push(events, {'type': 'free_reroll_earned'});
+      final guard = relicSum(sim, 'straight_block');
+      if (guard > 0) {
+        sim.player['block'] = (sim.player['block'] as int) + guard;
+        _push(events, {
+          'type': 'block_gained',
+          'amount': guard,
+          'total_block': sim.player['block'],
+          'source': 'relic',
+        });
+      }
     }
   }
 }
@@ -334,6 +554,15 @@ void _detectAndApplyCombos(Sim sim, List<Map<String, Object?>> events) {
 
 void _encounterWon(Sim sim, List<Map<String, Object?>> events) {
   sim.combatOver = 'won';
+  if (sim.run?['deep'] != null && sim.player['rolled'] != null) {
+    final assigned = sim.player['assigned'] as Map;
+    for (var i = 1; i <= (sim.player['dice'] as List).length; i++) {
+      final a = assigned['$i'];
+      if ((a == null || a == 'keep') && echoRings(sim, i)) {
+        sim.run!['heard'] = true;
+      }
+    }
+  }
   _push(events, {'type': 'encounter_won', 'turns': sim.turn});
   if (sim.enemy!['boss'] == true) {
     _push(events, {'type': 'boss_defeated', 'turns': sim.turn});
@@ -437,8 +666,24 @@ void combatRoll(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   final values = <int>[];
   final maxed = <bool>[];
   final naturalFaces = <int>[];
-  for (final id in poolIds) {
-    values.add(_rollOne(sim, id, maxed, naturalFaces, events));
+  final kept = (sim.player['kept'] as Map?) ?? const {};
+  final echo = <String, int>{};
+  for (var i = 1; i <= poolIds.length; i++) {
+    final held = kept['$i'] as Map?;
+    if (held != null) {
+      // A kept die never touches the stream: it is already on the table.
+      values.add(held['face'] as int);
+      maxed.add(held['max'] == true);
+      naturalFaces.add(held['natural'] as int);
+      echo['$i'] = held['echo'] as int;
+      continue;
+    }
+    values.add(_rollOne(sim, poolIds[i - 1], maxed, naturalFaces, events));
+  }
+  if (keepCap(sim) > 0) {
+    sim.player['echo'] = echo;
+    sim.player['kept'] = <String, Object?>{};
+    sim.player['last_face'] = 0;
   }
   sim.player['rolled'] = values;
   sim.player['rolled_max'] = maxed;
@@ -450,6 +695,7 @@ void combatRoll(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   }
   _push(events, ev);
   for (var i = 0; i < naturalFaces.length; i++) {
+    if (echo.containsKey('${i + 1}')) continue; // held, not rolled
     _grantSurge(sim, i + 1, naturalFaces[i], events);
   }
   _detectAndApplyCombos(sim, events);
@@ -511,6 +757,7 @@ void combatRerollRisky(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     rolled[die - 1] = v;
     maxed[die - 1] = tmp.first && penalty == 0;
     naturalFaces[die - 1] = tmpFace.first;
+    (sim.player['echo'] as Map?)?.remove('$die');
     ev['r${k + 1}'] = die;
     ev['v${k + 1}'] = v;
   }
@@ -551,6 +798,7 @@ void combatReroll(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     events,
   );
   rolled[die - 1] = newVal;
+  (sim.player['echo'] as Map?)?.remove('$die');
   maxed[die - 1] = tmp.first;
   (sim.player['rolled_face'] as List)[die - 1] = tmpFace.first;
   sim.player['rerolls_left'] = left - 1;
@@ -582,6 +830,7 @@ void combatAssign(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     return _invalid(events, 'no_such_die');
   }
   final assigned = sim.player['assigned'] as Map;
+  if (assigned['$die'] == 'keep') return _invalid(events, 'die_is_kept');
   if (assigned['$die'] != null) return _invalid(events, 'die_already_assigned');
   final enemy = sim.enemy!;
   final action = cmd['action'];
@@ -649,8 +898,29 @@ void combatAssign(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     sim.player['echo_pending'] = null;
   }
 
+  if (keepCap(sim) > 0) sim.player['last_face'] = rolled[die - 1];
+  final price = resolvedDie.def.mods['hp_cost'] as int? ?? 0;
+  if (price > 0) {
+    final left = (sim.player['hp'] as int) - price;
+    sim.player['hp'] = left < 1 ? 1 : left;
+    _push(events, {
+      'type': 'hp_paid',
+      'amount': price,
+      'hp': sim.player['hp'],
+      'die': die,
+    });
+  }
+  if (enemy['trait'] == FoeTrait.scales.name) {
+    enemy['weighed_$action'] =
+        (enemy['weighed_$action'] as int? ?? 0) + resolution.value;
+  }
+
   if (action == 'attack') {
     final value = resolution.value;
+    if (enemy['trait'] == FoeTrait.mirror.name &&
+        value > (enemy['heaviest'] as int? ?? 0)) {
+      enemy['heaviest'] = value;
+    }
     assigned['$die'] = 'attack';
     var absorbed = value;
     final enemyBlock = enemy['block'] as int;
@@ -681,6 +951,20 @@ void combatAssign(Sim sim, Map cmd, List<Map<String, Object?>> events) {
             'embers': exactKillEmbers,
             'total': sim.run!['embers'],
           });
+          final heal = relicSum(sim, 'exact_heal');
+          if (heal > 0) {
+            final hp = sim.player['hp'] as int;
+            final next = (hp + heal).clamp(0, sim.player['max_hp'] as int);
+            sim.player['hp'] = next;
+            if (next > hp) {
+              _push(events, {
+                'type': 'player_healed',
+                'amount': next - hp,
+                'source': 'black_pearl',
+                'hp': next,
+              });
+            }
+          }
         }
       } else {
         // Overkill: surplus (capped) splashes into the next encounter's
@@ -696,6 +980,29 @@ void combatAssign(Sim sim, Map cmd, List<Map<String, Object?>> events) {
       }
       _encounterWon(sim, events);
     } else {
+      // Rime: cold steals from the shown hit. On a burning foe the two meet
+      // as steam instead: every stack goes off at once, twice over.
+      final chill = resolvedDie.def.mods['chill'] as int? ?? 0;
+      if (chill > 0) {
+        final burn = enemy['burn'] as int? ?? 0;
+        if (burn > 0) {
+          enemy['burn'] = 0;
+          enemy['hp'] = hpAfter - burn * 2;
+          _push(events, {
+            'type': 'steam_burst',
+            'amount': burn * 2,
+            'enemy_hp': enemy['hp'],
+          });
+          if ((enemy['hp'] as int) <= 0) {
+            _encounterWon(sim, events);
+            return;
+          }
+        } else {
+          _nudgeIntent(enemy, -chill);
+          _push(events, {'type': 'chilled', 'amount': chill});
+          _push(events, _intentEvent(enemy));
+        }
+      }
       // v0.47.0 response puzzles — the enemy survived this strike.
       final intent = enemy['intent'] as Map;
       final ikind = intent['kind'];
@@ -810,6 +1117,27 @@ void combatEndTurn(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   }
   if (sim.combatOver != null) return _invalid(events, 'encounter_over');
   final enemy = sim.enemy!;
+  if (enemy['trait'] == FoeTrait.scales.name) {
+    final a = enemy.remove('weighed_attack') as int? ?? 0;
+    final b = enemy.remove('weighed_block') as int? ?? 0;
+    if (a > 0 && b > 0 && (a - b).abs() <= 2) {
+      final even = (enemy['even'] as int? ?? 0) + 1;
+      enemy['even'] = even;
+      _push(events, {
+        'type': 'scales_even',
+        'even': even,
+        'of': enemy['trait_n'],
+      });
+      if (even >= (enemy['trait_n'] as int)) {
+        sim.run!['spared'] = (sim.run!['spared'] as int? ?? 0) + 1;
+        _push(events, {'type': 'foe_spared', 'enemy': enemy['id']});
+        _encounterWon(sim, events);
+        return;
+      }
+    }
+  }
+  final keepsOn = keepCap(sim) > 0;
+  final kept = keepsOn ? _keptHand(sim) : null;
   enemy['block'] = 0;
   final intent = enemy['intent'] as Map;
   final kind = intent['kind'];
@@ -904,6 +1232,20 @@ void combatEndTurn(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     _encounterLost(sim, events);
     return;
   }
+  if (enemy['trait'] == FoeTrait.mirror.name) {
+    final heavy = enemy['heaviest'] as int? ?? 0;
+    final n = enemy['trait_n'] as int;
+    enemy['heaviest'] = 0;
+    if (heavy > 0) {
+      final wall = heavy > n ? n : heavy;
+      enemy['block'] = (enemy['block'] as int) + wall;
+      _push(events, {
+        'type': 'mirror_guard',
+        'amount': wall,
+        'enemy_block': enemy['block'],
+      });
+    }
+  }
   sim.turn += 1;
   var carriedBlock = 0;
   if (hasKeystone(sim.run, 'living_bastion')) {
@@ -935,9 +1277,18 @@ void combatEndTurn(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   sim.player['bellows_streak'] = 0;
   sim.player['free_reroll'] = sim.player['free_reroll_next'] == true;
   sim.player['free_reroll_next'] = false;
+  if (keepsOn) {
+    sim.player['kept'] = kept;
+    sim.player['echo'] = <String, int>{};
+    sim.player['last_face'] = 0;
+  }
+  final beforeAct = enemy['act_no'];
+  _openAct(sim, events);
   final pattern = enemy['pattern'] as List;
-  enemy['pattern_index'] =
-      ((enemy['pattern_index'] as int) % pattern.length) + 1;
+  if (enemy['act_no'] == beforeAct) {
+    enemy['pattern_index'] =
+        ((enemy['pattern_index'] as int) % pattern.length) + 1;
+  }
   enemy['intent'] = Map<String, Object?>.from(
     pattern[(enemy['pattern_index'] as int) - 1] as Map,
   );

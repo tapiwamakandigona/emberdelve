@@ -604,7 +604,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     ];
     // v0.51.0 The Obituary: records now remember WHO ended a lost run.
     // Older records lack the key and render exactly as before.
-    final killer = enemies[r['killed_by']]?.name;
+    final killer = enemyOrNull(r['killed_by'] as String?)?.name;
     final outcome = won
         ? 'Ember claimed'
         : abandoned
