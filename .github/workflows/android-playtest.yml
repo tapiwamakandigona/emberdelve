@@ -31,15 +31,18 @@ jobs:
               repos.remove(mirror)
               repos.addFirst(mirror)
           }
-          gradle.beforeSettings { settings -> preferCentralMirror(settings.pluginManagement.repositories) }
+          gradle.beforeSettings { settings ->
+              preferCentralMirror(settings.pluginManagement.repositories)
+              preferCentralMirror(settings.dependencyResolutionManagement.repositories)
+          }
           gradle.beforeProject { project ->
               preferCentralMirror(project.buildscript.repositories)
-              preferCentralMirror(project.repositories)
           }
           EOF
       - name: Assemble playtest
         run: |
           sed -i '/id("com.google.gms.google-services")/d; s/applicationId = "com.tsorostudios.emberdelve"/applicationId = "com.tsorostudios.emberdelve.playtest"/' android/app/build.gradle.kts
+          sed -i '/^[[:space:]]*mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }' android/build.gradle.kts
           flutter pub get
           flutter build apk --debug
           mkdir -p out
