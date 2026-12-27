@@ -162,7 +162,7 @@ class DelverCardFacts {
             character: charId,
             difficulty: difficulty,
             ascension: ascension,
-            shortRoad: r['short'] == true,
+            shortRoad: r['short'] == true, curve: r['curve'] == true,
           ) ??
           '',
       epitaph: epitaphLine(
@@ -207,7 +207,7 @@ class DelverCardFacts {
             character: charId,
             difficulty: run['difficulty'] as String? ?? 'normal',
             ascension: int.tryParse('${run['ascension'] ?? 0}') ?? 0,
-            shortRoad: c.sim?.hasMutator('short_road') ?? false,
+            shortRoad: c.sim?.hasMutator('short_road') ?? false, curve: run['curve'] == true,
           ) ??
           '',
       epitaph: c.delveEpitaphLine ?? '',

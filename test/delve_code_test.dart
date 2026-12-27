@@ -294,7 +294,9 @@ void v2Suite() {
       }
       final payload = chars.join();
       for (final c in alphabet.split('')) {
-        expect(decodeDelveCode('DELVE-$payload$c', roster: extended), isNull);
+        // Only the true checksum decodes, and it says which rules it needs.
+        final got = decodeDelveCode('DELVE-$payload$c', roster: extended);
+        if (got != null) expect(got.curve, isTrue);
       }
     });
 

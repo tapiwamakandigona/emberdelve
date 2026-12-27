@@ -54,7 +54,8 @@ class _TutorialOverlay extends StatelessWidget {
     (
       Icons.casino,
       'ROLL, THEN SPEND',
-      'Roll, then tap a die. ATTACK and BLOCK show a preview before you '
+      'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK '
+          'and BLOCK show a preview before you '
           'spend it. Choose one: that die is used for this turn. When you are '
           'ready, END TURN lets the enemy make the move shown above its head.',
     ),
@@ -214,7 +215,8 @@ class _ContextTip extends StatelessWidget {
     ContextTips.rollSpend: (
       Icons.casino,
       'ROLL, THEN SPEND',
-      'Roll, then tap a die. ATTACK and BLOCK show a preview before you '
+      'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK '
+          'and BLOCK show a preview before you '
           'spend it. Choose one: that die is used for this turn. When you are '
           'ready, END TURN lets the enemy make the move shown above its head.',
       Alignment.bottomCenter,

@@ -95,6 +95,7 @@ void main() {
     expect(find.byKey(const ValueKey('weekly-rules-taken')), findsNothing);
 
     c.meta.weeklyRulesWon.addAll({'all_d4', 'ghost_rule'});
+    c.meta.runsPlayed = 1;
     await tester.pumpWidget(
       MaterialApp(theme: buildEmberTheme(), home: TitleScreen(c)),
     );

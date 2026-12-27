@@ -102,10 +102,17 @@ void main() {
     await pumpFor(tester, 1200);
   });
 
-  testWidgets('360×800 keeps the full glyph', (tester) async {
+  testWidgets('360×800 shows the painted room instead of a glyph', (tester) async {
     await openEvent(tester, const Size(360, 800), 'the_first_lantern');
     expect(proseScroll(tester), 0);
-    expect(glyph(tester).width, 96);
+    expect(find.byKey(const ValueKey('event-scene')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Image),
+      ),
+      findsNothing,
+    );
     await pumpFor(tester, 1200);
   });
 }

@@ -63,6 +63,7 @@ void main() {
     final thisWeek = weekIndexForDate(DateTime.now());
     c.meta
       ..lastWeeklyKey = weeklyKey(thisWeek)
+      ..runsPlayed = 1
       ..lastWeeklyWon = false
       ..lastWeeklyFloor = 4
       ..lastWeeklyFloors = 9;

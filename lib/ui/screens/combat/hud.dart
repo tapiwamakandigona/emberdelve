@@ -37,6 +37,7 @@ class _Hud {
   final bool freeReroll;
   final int enemyHp;
   final bool compact;
+  final bool split;
   final double maxHudScale;
   final double chipScale;
   final double trayViewH;
@@ -58,6 +59,7 @@ class _Hud {
     required this.freeReroll,
     required this.enemyHp,
     required this.compact,
+    required this.split,
     required this.maxHudScale,
     required this.chipScale,
     required this.trayViewH,

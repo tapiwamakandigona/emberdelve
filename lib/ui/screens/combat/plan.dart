@@ -90,7 +90,10 @@ class _PlanSheetState extends State<_PlanSheet> {
         onPressed: amount == null
             ? null
             : () => setState(() => p.add(die, verb)),
-        child: Text('${attack ? "Hit" : "Block"} ${amount ?? "—"}'),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('${attack ? "Hit" : "Block"} ${amount ?? "—"}', maxLines: 1),
+        ),
       ),
     );
   }
@@ -246,7 +249,10 @@ class _PlanSheetState extends State<_PlanSheet> {
                       style: EmberText.label.copyWith(color: EmberColors.block),
                     ),
                   Text(
-                    'You   $start → ${p.life} HP    •    ${p.shield} block',
+                    // The same moment as the line below it: after their reply.
+                    p.kills || p.finished
+                        ? 'You   $start → ${p.life} HP    •    ${p.shield} block'
+                        : 'You   $start → ${math.max(0, p.afterHp)} HP after their turn    •    ${p.shield} block',
                     style: EmberText.body,
                   ),
                   const SizedBox(height: 6),

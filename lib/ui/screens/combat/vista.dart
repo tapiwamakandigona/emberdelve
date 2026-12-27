@@ -96,35 +96,3 @@ void _paintSunkenCity(Canvas c, Size size, int variant, bool boss, bool elite) {
   }
   c.restore();
 }
-
-/// A dial turns into focus around the eclipsed sun as a die is lifted.
-class _Orrery extends CustomPainter {
-  const _Orrery(this.amount);
-  final double amount;
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (amount <= 0) return;
-    final radius = math.min(size.height * .58 * .33, size.width * .15);
-    canvas.translate(size.width * .5, size.height * .58 * .52);
-    canvas.rotate((amount - 1) * .55);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0xffffdc91).withValues(alpha: .82 * amount);
-    for (int i = 0; i < 12; i++) {
-      canvas.rotate(math.pi / 6);
-      final r = radius * (1.38 - .19 * amount);
-      canvas.drawLine(Offset(0, r), Offset(0, r + (i.isEven ? 5 : 2)), paint);
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset.zero, radius: r),
-        .03,
-        .46,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Orrery old) => old.amount != amount;
-}

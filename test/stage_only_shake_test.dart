@@ -11,6 +11,7 @@
 // for them the test checks they sit outside the shaken subtree. It also
 // proves the shake still plays over several frames and still carries the
 // fighters, so deleting the shake cannot pass it.
+import 'end_turn_util.dart';
 import 'package:emberdelve/ui/fx.dart';
 import 'package:emberdelve/ui/motion.dart';
 import 'package:emberdelve/ui/screens.dart';
@@ -77,7 +78,7 @@ Future<void> _case(WidgetTester tester, Size size) async {
   );
 
   final hpBefore = c.sim!.player['hp'] as int;
-  await tester.tap(button('End turn'));
+  await tapEndTurn(tester);
   var maxShake = 0.0;
   var shakenFrames = 0;
   final drift = <String>[];

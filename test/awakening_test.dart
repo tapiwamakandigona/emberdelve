@@ -106,7 +106,7 @@ void main() {
     'Warden campaign resolves the advertised intent before Kingsfall',
     () async {
       final c = GameController()..debugNextRunSeed = 41;
-      c.startRun(boons: true, character: 'warden');
+      c.startRun(boons: true, character: 'warden', curve: false);
       c.selectOath(Oath.shield);
       expect(Hunt.restore(c.hunt!.save())!.awake, isTrue);
       bool crossed = false;

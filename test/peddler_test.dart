@@ -12,6 +12,7 @@
 //      seed 13 loses on easy — the balance point sits with the Gambler and
 //      the Ascetic (sweep: 88.0/58.7/28.7 vs roster band 87-93/58-80/28-56).
 //   4. Character screen lists the Peddler with its real 450-ember price.
+import 'package:emberdelve/game/tips.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emberdelve/data/characters.dart';
@@ -103,6 +104,8 @@ void main() {
     tester,
   ) async {
     final c = GameController();
+    c.meta.runsPlayed = 1;
+    c.meta.tipsSeen.addAll(ContextTips.all);
     await tester.pumpWidget(
       MaterialApp(theme: buildEmberTheme(), home: GameRoot(c)),
     );

@@ -22,6 +22,7 @@ Map<String, Object?>? botCmd(
   bool boons = true,
   String difficulty = 'normal',
   List<String> mutators = const [],
+  bool curve = false,
 }) {
   final phase = sim.phase;
   switch (phase) {
@@ -33,6 +34,7 @@ Map<String, Object?>? botCmd(
         if (boons) 'boons': true,
         if (difficulty != 'normal') 'difficulty': difficulty,
         if (mutators.isNotEmpty) 'mutators': mutators,
+        if (curve) 'curve': true,
       };
     case 'boon':
       // Prefer a die boon (permanent pool value), else take the first.
@@ -324,6 +326,7 @@ RunResult playRun(
   int maxCmds = 4000,
   bool keystones = true,
   bool tempers = false,
+  bool curve = false,
 }) {
   var sim = Sim(seed);
   var applied = 0, invalids = 0;
@@ -337,6 +340,7 @@ RunResult playRun(
       boons: boons,
       difficulty: difficulty,
       mutators: mutators,
+      curve: curve,
     );
     if (cmd == null) break;
     final evs = sim.apply(cmd);

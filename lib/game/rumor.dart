@@ -16,6 +16,9 @@ import '../data/enemies.dart';
 import '../sim/run_layer.dart';
 
 /// One campfire line naming the boss the seed has already chosen.
-String rumorForSeed(int seed) =>
-    'Rumor has it the ${enemies[bossForSeed(seed)]!.name} waits at the '
-    'bottom.';
+String rumorForSeed(int seed) {
+  final name = enemies[bossForSeed(seed)]!.name;
+  final many = name.endsWith('Twins');
+  return 'Rumor has it ${name.startsWith('The ') ? 't${name.substring(1)}' : 'the $name'} '
+      '${many ? 'wait' : 'waits'} at the bottom.';
+}

@@ -5,6 +5,7 @@
 // background included — went translucent red on every enemy wind-up (seen in
 // real-render captures at 741b439). This test samples actual rendered pixels:
 // the body must still warm up, the empty frame area above its head must not.
+import 'end_turn_util.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -108,7 +109,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
     final (body0, empty0) = await sample();
-    await tester.tap(fixture.button('End turn'));
+    await tapEndTurn(tester);
     var bodyRise = 0.0;
     var emptyRise = 0.0;
     for (var t = 0; t < 1000; t += 20) {

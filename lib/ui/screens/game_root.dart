@@ -20,7 +20,7 @@ class _GameRootState extends State<GameRoot> {
     // (picker, map, first combat) renders on its first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       KeeperService.instance?.load();
-      warmSpriteSheets();
+      warmSpriteSheets(foes: false);
     });
   }
 
@@ -87,7 +87,11 @@ class _GameRootState extends State<GameRoot> {
       builder: (context, _) {
         // surface flash toasts after the frame
         final f = c.flash;
-        if (f != null) {
+        final over = c.phase == 'run_won' || c.phase == 'run_lost';
+        if (f != null && over && f.endsWith('first hearing')) {
+          // The summary lists new songs itself; its title stays clear.
+          c.flash = null;
+        } else if (f != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             // C2-01: the toast lives in a top-anchored, tap-through host,
             // clear of the bottom-zone primary button.
@@ -148,7 +152,12 @@ class _GameRootState extends State<GameRoot> {
             enemy != null && (enemy['boss'] == true || enemy['elite'] == true);
         // Flame-wipe smash-cut into combat; fade-through-black elsewhere
         // (visuals.md #12 — the stock cross-fade dies here).
-        return Scaffold(
+        return PopScope(
+          canPop: phase == null || phase == 'idle',
+          onPopInvokedWithResult: (gone, _) {
+            if (!gone) _back(context, over);
+          },
+          child: Scaffold(
           // PERF (v0.180.0 The Quiet Shell): the floating toast (showFlash —
           // heals, forges, rerolls, first hearings, invalid-move reasons)
           // animates inside the Scaffold's own layout, and every one of its
@@ -192,9 +201,38 @@ class _GameRootState extends State<GameRoot> {
               ),
             ),
           ),
+          ),
         );
       },
     );
+  }
+
+  /// Android Back inside a delve asks once instead of dropping the player on
+  /// the home screen. On a finished run it is simply the way to the title.
+  Future<void> _back(BuildContext context, bool over) async {
+    if (over) return c.endToTitle();
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: EmberColors.surface,
+        title: Text(tr(ctx, 'Leave the delve?'), style: EmberText.h2),
+        content: Text(
+          tr(ctx, 'It is saved. Open the game again and you stand right here.'),
+          style: EmberText.body,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr(ctx, 'Close game')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr(ctx, 'Keep delving')),
+          ),
+        ],
+      ),
+    );
+    if (leave == true) await SystemNavigator.pop();
   }
 }
 

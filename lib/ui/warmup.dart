@@ -25,7 +25,7 @@
 // Kept intentionally small (~a dozen draws on a 100x100 canvas): warm-up
 // runs once at boot; every draw must be onscreen within [size] to count.
 import 'dart:ui' as ui;
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 class EmberShaderWarmUp extends ShaderWarmUp {
   const EmberShaderWarmUp();
@@ -155,6 +155,24 @@ class EmberShaderWarmUp extends ShaderWarmUp {
       Paint()..filterQuality = FilterQuality.none,
     );
     canvas.restore();
+    // 8. The first throw (2026-12-27): a die in the air is one picture,
+    // tilted in perspective (widgets.dart, _thrown).
+    canvas
+      ..save()
+      ..translate(50, 50)
+      ..transform((Matrix4.identity()
+            ..setEntry(3, 2, .0018)
+            ..rotateX(-.2)
+            ..rotateY(.26)
+            ..rotateZ(.7))
+          .storage)
+      ..drawImageRect(
+        img,
+        src,
+        const Rect.fromLTWH(-20, -20, 40, 40),
+        Paint()..filterQuality = FilterQuality.low,
+      )
+      ..restore();
     img.dispose();
   }
 }

@@ -1,5 +1,6 @@
 // Contact is presentation-only: the sealed sim must still resolve at tap time.
 // Existing tests are untouched; these regressions intentionally fail on #104.
+import 'end_turn_util.dart';
 import 'package:emberdelve/game/controller.dart';
 import 'package:emberdelve/ui/blood_effects.dart';
 import 'package:emberdelve/ui/motion.dart';
@@ -97,7 +98,7 @@ void main() {
       _notify(c);
       await tester.pump();
       final before = c.sim!.player['hp'] as int;
-      await tester.tap(fixture.button('End turn'));
+      await tapEndTurn(tester);
       final resolved = c.sim!.player['hp'] as int;
       await _ticks(tester, 200);
       expect(_bar(tester, 'YOUR HP').value, before);
@@ -156,7 +157,7 @@ void main() {
     _notify(c);
     await tester.pump();
     final before = c.sim!.enemy!['hp'] as int;
-    await tester.tap(fixture.button('End turn'));
+    await tapEndTurn(tester);
     final resolved = c.sim!.enemy!['hp'] as int;
     expect(resolved, before - 4);
     await _ticks(tester, 460);
@@ -201,7 +202,7 @@ void main() {
       _notify(c);
       await tester.pump();
       final before = c.sim!.player['hp'] as int;
-      await tester.tap(fixture.button('End turn'));
+      await tapEndTurn(tester);
       await _ticks(tester, 50);
       expect(_bar(tester, 'YOUR HP').value, before);
       // Unclaimed stage taps use the existing 2x / skip-to-state control.

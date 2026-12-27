@@ -40,11 +40,22 @@ extension _CombatEnemyPanelBand on _CombatScreenState {
           compact ? Space.xs : Space.s,
         ),
         child: Panel(
+          key: TourAnchors.of('foe_panel'),
+          accent: enemy['boss'] == true ? EmberColors.kindBoss : null,
           padding: EdgeInsets.all(compact ? Space.s : Space.m),
           child: Column(
             children: [
               Row(
                 children: [
+                  if (enemy['boss'] == true)
+                    const Padding(
+                      padding: EdgeInsets.only(right: Space.s),
+                      child: Icon(
+                        Icons.local_fire_department,
+                        size: 18,
+                        color: EmberColors.kindBoss,
+                      ),
+                    ),
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,

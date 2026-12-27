@@ -195,11 +195,14 @@ Future<void> _victoryMoment(
 
   // The pile-up's ingredients are really on screen before the blow.
   final before = _texts();
-  expect(
+  // Roomy phones print combos in the strip over the dice, not as call-outs.
+  if (find.byKey(const ValueKey('tray-synergy-banner')).evaluate().isEmpty) {
+    expect(
     before.where((t) => t.kind == 'note'),
     isNotEmpty,
     reason: 'the opening roll\'s call-outs are up: $before',
   );
+  }
   expect(
     before.where((t) => t.kind == 'chip'),
     isNotEmpty,

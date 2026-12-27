@@ -131,6 +131,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final c = GameController();
       c.meta
+        ..runsPlayed = 1
         ..tourSeenVersion = tourVersion
         ..tutorialSeen = true
         ..tipsSeen.addAll(ContextTips.all)

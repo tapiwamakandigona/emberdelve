@@ -73,3 +73,10 @@ Fonts are credited separately in the repository (see assets/fonts).
 
 Thank you to all of these artists for releasing their work freely.
 Full per-file provenance: see `PROVENANCE.md`.
+
+## Critique update (December 2026)
+
+- 15 event scenes (`assets/images/rooms/ev_*.webp`) and the shop with its keeper: generated with GPT Image from this project's own rooms, resized here.
+- Nine foe sounds (`hit_*`, `foe_*`, `footfall`): synthesised by `tool/art/build_foe_sounds.py`.
+- Foe sheets: cleaned and lit by `tool/art/polish_foe_sheets.py`.
+- Foe attack drawings (`assets/images/enemies/strike/`), room props (`assets/images/props/`) and eight Deep event scenes (`ev_deep_*.webp`): generated with GPT Image from this project's own sprites and rooms, converted here.

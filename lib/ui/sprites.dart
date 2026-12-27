@@ -2,9 +2,9 @@
 // assets/images/sprite_meta.json (frame size, rows = animation states, fps).
 // Rendering is nearest-neighbour (FilterQuality.none) so pixels stay crisp.
 //
-// KNOWN ART GAP (see staging PROVENANCE): sheets carry idle/run rows only
-// (heroes add a 1-frame hit row). Attack/death are choreographed in the UI
-// layer with tweens + flashes, not sprite frames.
+// Sheets carry idle/run rows. A foe's wind-up and strike are two more drawings
+// in enemies/strike/<id>.png (see [StrikeDef]); death is choreographed in the
+// UI layer.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -21,6 +21,20 @@ class SpriteRowDef {
   final int frames;
   final int row;
   const SpriteRowDef(this.state, this.frames, this.row);
+}
+
+/// A foe's two attack drawings: the wind-up, then the strike. Same scale and
+/// floor as the idle frame, with room added so a raised club or a long lunge
+/// is never cut. All numbers are art pixels (one sheet pixel each).
+class StrikeDef {
+  final String assetPath;
+
+  /// Room added on each side of the idle frame, and above it.
+  final int padX, padTop;
+
+  /// How far the strike reaches past the middle of the idle frame.
+  final int front;
+  const StrikeDef(this.assetPath, this.padX, this.padTop, this.front);
 }
 
 /// One sprite sheet (an enemy or a playable character).
@@ -43,6 +57,9 @@ class SpriteSheetDef {
   /// blocks. Ashfall crumbles a body into these true art pixels. Defaults to
   /// 1 (the delver sheets are authored at native size).
   final int pixelScale;
+
+  /// The attack drawings, on foes that have them.
+  final StrikeDef? strike;
   const SpriteSheetDef({
     required this.id,
     required this.assetPath,
@@ -52,6 +69,7 @@ class SpriteSheetDef {
     required this.fps,
     this.hand,
     this.pixelScale = 1,
+    this.strike,
   });
 
   SpriteRowDef? row(String state) => rows[state];
@@ -104,6 +122,7 @@ class SpriteMeta {
           );
         }
         final hand = e['hand'] as List?;
+        final strike = e['strike'] as Map?;
         out[id] = SpriteSheetDef(
           id: id,
           assetPath: 'assets/images/$dir/$id.png',
@@ -118,6 +137,14 @@ class SpriteMeta {
                   (hand[1] as num).toDouble(),
                 ),
           pixelScale: math.max(1, (e['scale'] as num?)?.toInt() ?? 1),
+          strike: strike == null
+              ? null
+              : StrikeDef(
+                  'assets/images/$dir/strike/$id.png',
+                  strike['pad_x'] as int,
+                  strike['pad_top'] as int,
+                  strike['front'] as int,
+                ),
         );
       }
       return out;
@@ -140,10 +167,15 @@ final Map<String, Future<ui.Image>> _imageLoading = {};
 /// the first frame so the title paints instantly and everything after —
 /// picker cards, map nodes, first combat — renders its sprite on its
 /// FIRST frame instead of popping in a decode later.
-Future<void> warmSpriteSheets() async {
+///
+/// The app passes `foes: false`: a foe decodes when it is met (SpriteView
+/// loads its own sheet behind the flame wipe). All 51 up front held about
+/// 22 MB for a run that meets five or six.
+Future<void> warmSpriteSheets({bool foes = true}) async {
   final meta = await SpriteMeta.load();
   await Future.wait([
-    for (final def in meta.enemies.values) _loadSheetImage(def.assetPath),
+    if (foes)
+      for (final def in meta.enemies.values) _loadSheetImage(def.assetPath),
     for (final def in meta.characters.values) _loadSheetImage(def.assetPath),
   ]);
   for (final def in meta.characters.values) {
@@ -338,6 +370,12 @@ class SpriteView extends StatefulWidget {
   /// Charging foes run their authored run cycle faster than their idle.
   final int? fps;
 
+  /// Which attack drawing to show: 0 the wind-up, 1 the strike, null neither.
+  /// [strikes] decodes them with the body, so the first blow never waits.
+  /// Without the drawing the current row plays on, as before.
+  final int? strikeFrame;
+  final bool strikes;
+
   /// Idle personality layered on the bob (combat foes). The default
   /// [IdleStyle.breathe] renders exactly the original bob.
   final IdleStyle idle;
@@ -357,6 +395,8 @@ class SpriteView extends StatefulWidget {
     this.articulation,
     this.fps,
     this.idle = IdleStyle.breathe,
+    this.strikeFrame,
+    this.strikes = false,
   });
 
   @override
@@ -368,6 +408,21 @@ class _SpriteViewState extends State<SpriteView> with TickerProviderStateMixin {
   SpriteRowDef? _row;
   ui.Image? _img;
   AnimationController? _ctrl;
+
+  /// The attack drawings, once decoded.
+  ui.Image? get _strikeImg {
+    final strike = _def?.strike;
+    return strike == null ? null : _imageCache[strike.assetPath];
+  }
+
+  void _loadStrikes() {
+    final strike = widget.strikes
+        ? SpriteMeta.cachedOrNull?.sheet(widget.spriteId)?.strike
+        : null;
+    if (strike == null || _imageCache.containsKey(strike.assetPath)) return;
+    // Missing art is not an error: the row plays instead.
+    _loadSheetImage(strike.assetPath).ignore();
+  }
 
   // LFP-4: idle-life ticker (bob + threat sway), independent of the frame
   // loop so 1-frame rows breathe too. 2.8s period: two full bob cycles.
@@ -469,6 +524,7 @@ class _SpriteViewState extends State<SpriteView> with TickerProviderStateMixin {
   }
 
   Future<void> _load() async {
+    _loadStrikes();
     final gen = ++_loadGen;
     final id = widget.spriteId;
     // v0.177.0 The Banked Coals: warm-cache fast path. When the meta and
@@ -506,6 +562,7 @@ class _SpriteViewState extends State<SpriteView> with TickerProviderStateMixin {
       final meta = await SpriteMeta.load();
       final def = meta.sheet(id);
       if (def == null || !mounted || gen != _loadGen) return;
+      _loadStrikes();
       final img = await _loadSheetImage(def.assetPath);
       if (!mounted || gen != _loadGen || widget.spriteId != id) return;
       final row = def.row(widget.state) ?? def.row('idle');
@@ -593,6 +650,8 @@ class _SpriteViewState extends State<SpriteView> with TickerProviderStateMixin {
           rigImages: widget.articulation == null
               ? null
               : _rigImageCache[def.assetPath],
+          strikeImg: widget.strikeFrame == null ? null : _strikeImg,
+          strikeFrame: widget.strikeFrame ?? 0,
           repaint: _repaintDriver,
         ),
       ),
@@ -622,6 +681,10 @@ class _SpritePainter extends CustomPainter {
   final bool showWounds;
   final ValueListenable<CombatRigSample>? articulation;
   final List<ui.Image>? rigImages;
+
+  /// The attack drawing, painted in place of the row while set.
+  final ui.Image? strikeImg;
+  final int strikeFrame;
   // Zero-alloc hot path (2026-09-01): this painter repaints at 60fps for
   // every idling sprite, and the painter INSTANCE survives across frames
   // (repaint rides the listenable, not a rebuild) — so the Paint is built
@@ -648,6 +711,8 @@ class _SpritePainter extends CustomPainter {
     this.showWounds = true,
     this.articulation,
     this.rigImages,
+    this.strikeImg,
+    this.strikeFrame = 0,
     required super.repaint,
   });
 
@@ -668,13 +733,29 @@ class _SpritePainter extends CustomPainter {
       _paintRig(canvas, size, sample, images);
       return;
     }
-    final src = Rect.fromLTWH(
+    var img = this.img;
+    var src = Rect.fromLTWH(
       (frame * def.frameW).toDouble(),
       (row * def.frameH).toDouble(),
       def.frameW.toDouble(),
       def.frameH.toDouble(),
     );
-    final dst = Rect.fromLTWH(0, 0, size.width, size.height);
+    var dst = Rect.fromLTWH(0, 0, size.width, size.height);
+    final strike = strikeImg;
+    if (strike != null) {
+      // Same feet, same pixel size; the extra room spills past the box.
+      final pad = def.strike!;
+      final px = size.height * def.pixelScale / def.frameH;
+      final w = strike.width / 2;
+      img = strike;
+      src = Rect.fromLTWH(strikeFrame * w, 0, w, strike.height.toDouble());
+      dst = Rect.fromLTRB(
+        -pad.padX * px,
+        -pad.padTop * px,
+        size.width + pad.padX * px,
+        size.height,
+      );
+    }
     canvas.save();
     final l = life;
     final cond = condition;
@@ -809,6 +890,8 @@ class _SpritePainter extends CustomPainter {
       old.frames != frames ||
       old.row != row ||
       old.img != img ||
+      old.strikeImg != strikeImg ||
+      old.strikeFrame != strikeFrame ||
       old.flipX != flipX ||
       old.dye != dye ||
       old.condition.wounds != condition.wounds ||

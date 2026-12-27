@@ -71,6 +71,15 @@ class AudioService {
     'dice_iron': 'audio/sfx/dice_iron.ogg',
     'dice_glass': 'audio/sfx/dice_glass.ogg',
     'dice_stone': 'audio/sfx/dice_stone.ogg',
+    'hit_stone': 'audio/sfx/hit_stone.ogg',
+    'hit_shell': 'audio/sfx/hit_shell.ogg',
+    'hit_spirit': 'audio/sfx/hit_spirit.ogg',
+    'hit_wet': 'audio/sfx/hit_wet.ogg',
+    'foe_rumble': 'audio/sfx/foe_rumble.ogg',
+    'foe_growl': 'audio/sfx/foe_growl.ogg',
+    'foe_skitter': 'audio/sfx/foe_skitter.ogg',
+    'foe_hiss': 'audio/sfx/foe_hiss.ogg',
+    'footfall': 'audio/sfx/footfall.ogg',
   };
 
   /// What the throw sounds like: the heaviest material in the pool leads, so
@@ -128,6 +137,36 @@ class AudioService {
 
   AudioSettings settings;
   AudioService(this.settings);
+
+  /// Every player is made here. audioplayers asks for a new frame at every
+  /// display refresh to report playback position; nothing in this game reads
+  /// it, and it kept a still screen redrawing for as long as music played.
+  static AudioPlayer _player() => AudioPlayer()..positionUpdater = null;
+
+  /// Mix trims (measured averages ran from -12.5 to -26.4 dB). The loud
+  /// recordings come down to the rest; nothing is pushed up into clipping.
+  @visibleForTesting
+  static const Map<String, double> sfxTrim = {
+    'enemy_death': .62,
+    'boss_death': .72,
+    'heal': .70,
+    'ember_gain': .70,
+    'defeat': .78,
+    'block': .80,
+    'player_hit': .82,
+    'unlock': .80,
+    'foe_rumble': .70,
+    'foe_growl': .62,
+    'footfall': .75,
+  };
+
+  /// Long loops pick up where they left off, so short fights stop replaying
+  /// the same opening bars.
+  static const _resumable = {
+    'map', 'map_deep', 'combat', 'combat_elite', 'nadir_map', 'nadir_combat',
+  };
+  final Map<String, Duration> _leftAt = {};
+  final Map<AudioPlayer, double> _rates = {};
 
   /// One-time platform audio session setup — call from main() before any
   /// player is created. Android's default AudioContext makes EVERY player
@@ -188,6 +227,10 @@ class AudioService {
     'die_assign': 3,
     'reroll': 2,
     'enemy_hit': 3,
+    'hit_stone': 2,
+    'hit_shell': 2,
+    'hit_spirit': 2,
+    'hit_wet': 2,
     'player_hit': 2,
     'block': 2,
     'coin': 3,
@@ -322,16 +365,32 @@ class AudioService {
   Future<void> playMusic(String key, {bool loop = true}) async {
     final path = musicPaths[key];
     if (path == null) return;
+    final oldKey = _musicKey;
     _musicKey = key;
     final old = _music;
     _music = null;
-    if (old != null) _fadeOutAndDispose(old);
+    if (old != null) {
+      if (_resumable.contains(oldKey)) {
+        try {
+          final at = await old.getCurrentPosition();
+          if (at != null) _leftAt[oldKey!] = at;
+        } catch (_) {}
+      }
+      _fadeOutAndDispose(old);
+      if (_musicKey != key) return; // a newer change overtook this one
+    }
     AudioPlayer? p;
     try {
-      p = AudioPlayer();
+      p = _player();
       _music = p;
       await p.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.release);
-      await p.play(AssetSource(path), volume: settings.effectiveMusic);
+      final from = loop ? _leftAt[key] : null;
+      if (from == null) {
+        await p.play(AssetSource(path), volume: settings.effectiveMusic);
+      } else {
+        await p.play(AssetSource(path), volume: 0, position: from);
+        _fadeIn(p);
+      }
     } catch (_) {
       // A failed start must not poison the dedupe key: syncPhase would keep
       // early-returning on `key == _musicKey` and the whole screen family
@@ -345,6 +404,16 @@ class AudioService {
         await p?.dispose();
       } catch (_) {}
     }
+  }
+
+  void _fadeIn(AudioPlayer p) {
+    var step = 0;
+    Timer.periodic(const Duration(milliseconds: 60), (t) async {
+      if (_music != p || ++step > 8) return t.cancel();
+      try {
+        await p.setVolume(settings.effectiveMusic * step / 8);
+      } catch (_) {}
+    });
   }
 
   void _fadeOutAndDispose(AudioPlayer p) {
@@ -387,7 +456,7 @@ class AudioService {
       }
       AudioPlayer? p;
       try {
-        p = AudioPlayer();
+        p = _player();
         _ambience = p;
         _ambienceRel = rel;
         p.setReleaseMode(ReleaseMode.loop);
@@ -425,7 +494,7 @@ class AudioService {
       if (_danger != null) return;
       AudioPlayer? p;
       try {
-        p = AudioPlayer();
+        p = _player();
         _danger = p;
         p.setReleaseMode(ReleaseMode.loop);
         p.play(
@@ -472,10 +541,10 @@ class AudioService {
   /// a multi-hit turn layers instead of chopping the previous sound off
   /// mid-tail. Single-voice ids (UI clicks, stings) still restart, which is
   /// the right behaviour for them.
-  Future<void> playSfx(String id, {double volume = 1.0}) async {
+  Future<void> playSfx(String id, {double volume = 1.0, double rate = 1.0}) async {
     final path = sfxPaths[id];
     if (path == null) return;
-    final v = settings.effectiveSfx * volume;
+    final v = settings.effectiveSfx * volume * (sfxTrim[id] ?? 1.0);
     if (v <= 0) return;
     try {
       final voices = _sfxPlayers[id] ?? await _ensureSfx(id, path);
@@ -490,6 +559,14 @@ class AudioService {
       if (p.state == PlayerState.playing) await p.stop();
       await p.setVolume(v.clamp(0.0, 1.0));
       await p.resume();
+      // SoundPool starts every stream at 1.0 and ignores a rate it already
+      // holds, so a repeated pitch is nudged to reach the new stream.
+      final held = _rates[p] ?? 1.0;
+      if (rate != 1.0 || held != 1.0) {
+        final r = rate == held ? rate + .001 : rate;
+        _rates[p] = r;
+        await p.setPlaybackRate(r);
+      }
     } catch (_) {}
   }
 
@@ -503,7 +580,7 @@ class AudioService {
     final made = <AudioPlayer>[];
     try {
       for (var i = 0; i < voicesFor(id); i++) {
-        final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
+        final p = _player()..setReleaseMode(ReleaseMode.stop);
         await p.setPlayerMode(PlayerMode.lowLatency);
         // Resolves once the sample is decoded and resident.
         await p.setSource(AssetSource(path));
@@ -552,10 +629,14 @@ class AudioService {
 
   /// Immediate, non-choreographed SFX for a batch of sim events.
   void handleEvents(List<Map<String, Object?>> events) {
+    if (events.any((e) => e['type'] == 'dice_rolled')) _spent = 0;
     for (final id in sfxIdsForEvents(events)) {
-      playSfx(id);
+      playSfx(id, rate: id == 'die_assign' ? 1 + .05 * (_spent++).clamp(0, 6) : 1);
     }
   }
+
+  /// Dice spent since the last throw: each one lands a little higher.
+  int _spent = 0;
 
   // -- App lifecycle (v0.3.1 F3) ----------------------------------------------
 

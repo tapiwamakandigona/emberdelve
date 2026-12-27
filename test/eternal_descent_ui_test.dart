@@ -148,9 +148,12 @@ void main() {
     c.sim!.phase = 'run_won';
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     c.notifyListeners();
-    await run(t, 900);
-    await t.ensureVisible(find.byKey(const ValueKey('descend')));
-    await t.pump();
+    await run(t, 1800);
+    // Walking away from the offer takes two separate taps.
+    await t.tap(find.byKey(const ValueKey('delve-again')));
+    await t.tap(find.byKey(const ValueKey('delve-again')));
+    await run(t, 100);
+    expect(c.phase, 'run_won');
     await t.tap(find.byKey(const ValueKey('descend')));
     await run(t, 900);
     expect(c.phase, 'map');

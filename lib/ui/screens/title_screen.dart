@@ -7,6 +7,8 @@ class TitleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = c.meta;
+    // A first visit is one button. The rest arrives once a delve has ended.
+    final fresh = m.runsPlayed == 0;
     void openBell() =>
         Navigator.of(context).push(emberRoute((_) => BellScreen(c)));
     // v0.153.0 The Shared Fire: first contact with the shared delve is the
@@ -80,7 +82,7 @@ class TitleScreen extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      if (box.maxWidth >= 336)
+                                      if (!fresh && box.maxWidth >= 336)
                                         Flexible(
                                           child: TextButton(
                                             key: const ValueKey('bell-story'),
@@ -115,7 +117,7 @@ class TitleScreen extends StatelessWidget {
                                       // Up here it costs the fold nothing.
                                       // v0.188.0: Quests (Hearth Bounties) & Tavern Sub-Games + Crucible Levels
                                       // in the top bar (zero extra vertical height, keeps 412x915 fold clean).
-                                      Stack(
+                                      if (!fresh) Stack(
                                         clipBehavior: Clip.none,
                                         children: [
                                           IconButton(
@@ -160,7 +162,7 @@ class TitleScreen extends StatelessWidget {
                                             ),
                                         ],
                                       ),
-                                      IconButton(
+                                      if (!fresh) IconButton(
                                         key: const ValueKey('tavern-button'),
                                         icon: const Icon(
                                           Icons.casino_outlined,
@@ -198,7 +200,7 @@ class TitleScreen extends StatelessWidget {
                                           );
                                         },
                                       ),
-                                      IconButton(
+                                      if (!fresh) IconButton(
                                         key: const ValueKey('ledger-button'),
                                         icon: const Icon(
                                           Icons.menu_book,
@@ -313,7 +315,7 @@ class TitleScreen extends StatelessWidget {
                                 // Delve format toggle — six floors instead of
                                 // nine, composing with any difficulty. Plain
                                 // words; shared delves (Daily/Weekly) ignore it.
-                                _ShortRoadToggle(c),
+                                if (!fresh) _ShortRoadToggle(c),
                                 const SizedBox(height: Space.m),
                                 // Primary CTA in the thumb zone.
                                 SizedBox(
@@ -331,6 +333,7 @@ class TitleScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: Space.m),
                                 _EternalEntry(c),
+                                if (!fresh) ...[
                                 // Daily Delve: one shared seed per local calendar date — everyone
                                 // gets the same delve. No streaks, no expiry pressure (§Ethics).
                                 SizedBox(
@@ -578,8 +581,9 @@ class TitleScreen extends StatelessWidget {
                                     ),
                                   ],
                                 ],
+                                ],
                                 const SizedBox(height: Space.s),
-                                SizedBox(
+                                if (!fresh) SizedBox(
                                   width: double.infinity,
                                   child: EmberButton(
                                     'Choose a delver',
@@ -826,6 +830,7 @@ class TitleScreen extends StatelessWidget {
                   // v0.49.0: the code carries the format too, so a short
                   // run's code reproduces the same six-layer map.
                   shortRoad: code.shortRoad,
+                  curve: code.curve,
                 );
                 return;
               }
@@ -839,6 +844,7 @@ class TitleScreen extends StatelessWidget {
                 // A bare seed respects the visible title-screen toggle; a
                 // full Delve Code (above) overrides it with its own bit.
                 shortRoad: c.meta.preferShortRoad,
+                curve: true,
               );
             },
             child: Text(
@@ -1098,6 +1104,10 @@ class _DifficultySelector extends StatelessWidget {
           child: Row(
             children: [
               for (final (id, label, _) in _options)
+                // No locks on the first visit.
+                if (id != 'hard' ||
+                    c.meta.runsPlayed > 0 ||
+                    canSelectDifficulty(c.meta, 'hard'))
                 Expanded(
                   child: GestureDetector(
                     key: ValueKey('difficulty-$id'),
@@ -1180,7 +1190,7 @@ class _DifficultySelector extends StatelessWidget {
         // the small HARD segment above it. Still no popup, no price, no
         // timer: the player taps, or nothing happens. The chevron says it is
         // a door; the tap area stays inside the line's own height.
-        if (!canSelectDifficulty(c.meta, 'hard'))
+        if (!canSelectDifficulty(c.meta, 'hard') && c.meta.runsPlayed > 0)
           Semantics(
             button: true,
             child: GestureDetector(

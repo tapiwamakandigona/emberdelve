@@ -28,6 +28,7 @@ import 'telemetry/consent_dialog.dart';
 import 'telemetry/telemetry_bootstrap.dart';
 import 'telemetry/telemetry_service.dart';
 import 'ui/motion.dart';
+import 'ui/quiet.dart';
 import 'ui/blood_effects.dart';
 import 'ui/screens.dart';
 import 'ui/warmup.dart';
@@ -294,9 +295,18 @@ class _EmberdelveAppState extends State<EmberdelveApp>
         Motion.instance.update(
           systemFlag: MediaQuery.of(context).disableAnimations,
         );
-        return child!;
+        return QuietWhenIdle(
+          wake: widget.controller,
+          child: child!,
+        );
       },
-      home: TelemetryConsentGate(child: GameRoot(widget.controller)),
+      home: TelemetryConsentGate(
+        when: widget.controller,
+        ready: () =>
+            widget.controller.meta.runsPlayed > 0 &&
+            (widget.controller.phase ?? 'idle') == 'idle',
+        child: GameRoot(widget.controller),
+      ),
     );
   }
 }

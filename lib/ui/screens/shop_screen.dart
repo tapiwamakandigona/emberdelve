@@ -20,15 +20,29 @@ class ShopScreen extends StatelessWidget {
           child: ContentClamp(
             child: Column(
               children: [
-                if (_roomHeight(context, tall: 130) case final tall when tall > 0)
+                if (_roomHeight(context, tall: 170) case final tall when tall > 0)
                   _RoomArt('shop', height: tall)
                 else
                   const SizedBox(height: Space.l),
                 const Text('The Ashmonger', style: EmberText.h1),
                 const SizedBox(height: Space.xs),
-                const Text(
-                  'Spend your gold before the descent.',
-                  style: EmberText.bodyDim,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.l),
+                  child: Text(
+                    tr(
+                      context,
+                      slots.any((s) => s['sold'] == true)
+                          ? '“A pleasure. Mind the stairs.”'
+                          : gold < 20
+                          ? '“Looking is free. Touching is not.”'
+                          : '“Your gold is no use further down.”',
+                    ),
+                    key: const ValueKey('ashmonger-line'),
+                    textAlign: TextAlign.center,
+                    style: EmberText.bodyDim.copyWith(
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: Space.l),
                 Expanded(

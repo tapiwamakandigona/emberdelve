@@ -33,10 +33,21 @@ class EventScreen extends StatelessWidget {
     // scroll for the longest rooms). A smaller glyph and a tighter top gap
     // let every room's prose sit whole above the pinned choices.
     final short = MediaQuery.sizeOf(context).height < 640;
+    // Where there is room for it, the event is a place and not an icon.
+    final sceneTall = _roomHeight(context) < 100
+        ? 0.0
+        : MediaQuery.sizeOf(context).height * .38;
+    final scene = sceneTall < 120 ? null : Art.eventScene(eventId);
     return Stack(
       fit: StackFit.expand,
       children: [
-        _RoomBackdrop(c.inDeep ? 'deep' : 'event', dim: .2),
+        if (scene == null)
+          _RoomBackdrop(c.inDeep ? 'deep' : 'event', dim: .2)
+        else
+          Align(
+            alignment: Alignment.topCenter,
+            child: _RoomArt(scene, key: const ValueKey('event-scene'), height: sceneTall + 80),
+          ),
         Column(
           children: [
             _TopBar(c),
@@ -47,7 +58,9 @@ class EventScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     SizedBox(
-                      height: _roomHeight(context) > 0
+                      height: scene != null
+                          ? sceneTall * .82
+                          : _roomHeight(context) > 0
                           ? _roomHeight(context, tall: 110) * .7
                           : short
                           ? Space.m
@@ -78,7 +91,7 @@ class EventScreen extends StatelessWidget {
                                   ),
                                 ),
                               )
-                            else
+                            else if (scene == null)
                               Image.asset(
                                 Art.eventIcon(def.id),
                                 width: short ? 56 : 96,

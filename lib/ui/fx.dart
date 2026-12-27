@@ -456,7 +456,12 @@ class _DamagePopState extends State<DamagePop>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.blocked ? EmberColors.block : EmberColors.gold;
+    // Gold is what you did, red is what was done to you.
+    final color = widget.blocked
+        ? EmberColors.block
+        : widget.onPlayer
+        ? const Color(0xFFFF6B5E)
+        : EmberColors.gold;
     final text = widget.blocked ? 'BLOCKED' : '-${widget.amount}';
     return AnimatedBuilder(
       animation: _t,
@@ -1464,4 +1469,92 @@ class _ImpactShockwavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ImpactShockwavePainter old) => false;
+}
+
+/// Dust kicked off the floor and grit shaken from the ceiling when something
+/// heavy lands. One painter, one short clock, nothing under Reduce Motion.
+class FloorDust extends StatefulWidget {
+  const FloorDust({super.key, required this.onDone});
+  final VoidCallback onDone;
+  @override
+  State<FloorDust> createState() => _FloorDustState();
+}
+
+class _FloorDustState extends State<FloorDust>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    )..addStatusListener((s) {
+        if (s == AnimationStatus.completed) widget.onDone();
+      });
+    if (Motion.instance.reduced) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onDone();
+      });
+    } else {
+      _t.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Motion.instance.reduced
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: RepaintBoundary(
+            child: CustomPaint(painter: _FloorDustPainter(_t)),
+          ),
+        );
+}
+
+class _FloorDustPainter extends CustomPainter {
+  _FloorDustPainter(this.t) : super(repaint: t);
+  final Animation<double> t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final f = Curves.easeOutCubic.transform(t.value);
+    final fade = 1 - t.value;
+    final p = Paint();
+    // Square puffs, in keeping with the pixel bodies.
+    for (var i = 0; i < 14; i++) {
+      final side = i.isEven ? 1.0 : -1.0;
+      final r = ((i * 37) % 11) / 11;
+      final x = size.width * .5 + side * size.width * (.10 + (.22 + r * .34) * f);
+      final y = size.height * (.97 - r * .13 * f);
+      final d = 3.0 + r * 4 * f + 2;
+      p.color = const Color(0xFFB59A86).withValues(alpha: .55 * fade);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset(x, y), width: d, height: d),
+        p,
+      );
+    }
+    for (var i = 0; i < 9; i++) {
+      final r = ((i * 53) % 17) / 17;
+      p.color = const Color(0xFF8A7466).withValues(alpha: .7 * fade);
+      canvas.drawRect(
+        Rect.fromLTWH(
+          size.width * (.05 + r * .9),
+          size.height * (-.35 + t.value * t.value * (1.1 + r * .3)),
+          2,
+          3,
+        ),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FloorDustPainter old) => old.t != t;
 }

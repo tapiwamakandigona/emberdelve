@@ -126,6 +126,7 @@ void main() {
   ) async {
     final c = GameController();
     c.meta.lastDailyDate = dailyKey(DateTime.now());
+    c.meta.runsPlayed = 1;
     c.meta.lastDailyWon = true;
     c.meta.lastDailyFloor = 9;
     c.meta.lastDailyFloors = 9;

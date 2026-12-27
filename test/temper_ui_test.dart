@@ -60,7 +60,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('temper-rune-blade')));
     await _settle(tester, 300);
     await tester.tap(find.byKey(const ValueKey('temper-confirm')));
-    await _settle(tester);
+    // The hammer falls first (ui/anvil_moment.dart), then the rune is on.
+    await _settle(tester, 1800);
 
     final run = c.state!['run'] as Map;
     expect(run['tempers_used'], 1);

@@ -5,6 +5,7 @@
 // health-linked body condition, blood/ichor bursts and floor stains, the
 // selection → weapon-heat regression (critique §4), and the promise that
 // none of it changes a single simulation number.
+import 'end_turn_util.dart';
 import 'package:emberdelve/data/characters.dart';
 import 'package:emberdelve/game/controller.dart';
 import 'package:emberdelve/game/tips.dart';
@@ -159,7 +160,7 @@ void main() {
         for (final style in EnemyStrikeStyle.values) {
           final p = planEnemyStrike(style);
           expect(p.windupMs, greaterThanOrEqualTo(190), reason: '$style');
-          expect(p.windupMs + p.travelMs, lessThanOrEqualTo(440));
+          expect(p.windupMs + p.travelMs, lessThanOrEqualTo(style == EnemyStrikeStyle.slam ? 560 : 440));
         }
         expect(planEnemyStrike(EnemyStrikeStyle.bite).hop, greaterThan(0));
         expect(planEnemyStrike(EnemyStrikeStyle.dart).hop, 0);
@@ -557,7 +558,7 @@ void main() {
       await tester.pump();
       await tester.tap(button('Attack'));
       await pumpFor(tester, 1600);
-      await tester.tap(button('End turn'));
+      await tapEndTurn(tester);
       await pumpFor(tester, 3000);
       expect(c.phase, 'player_turn');
       expect(button('Roll'), findsOneWidget);

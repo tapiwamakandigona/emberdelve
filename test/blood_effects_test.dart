@@ -1,5 +1,6 @@
 // Blood-off is presentation only. Original combat, motion and settings
 // regressions remain unchanged; these tests cover the added preference.
+import 'end_turn_util.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -406,7 +407,7 @@ void main() {
       BloodEffects.enabled.value = false;
       final c = await _fight(tester);
       final hp = c.sim!.player['hp'] as int;
-      await tester.tap(_button('End turn'));
+      await tapEndTurn(tester);
       var sawNumber = false;
       for (var i = 0; i < 160; i++) {
         await tester.pump(const Duration(milliseconds: 20));

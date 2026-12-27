@@ -16,6 +16,7 @@
 //   offer   -> map reward telegraphs (per-node offers precomputed at start_run)
 //   boon    -> starting-boon 1-of-3 offering (start_run {boons:true})
 
+import 'dart:math' as math;
 import '../data/boons.dart';
 import '../data/characters.dart';
 import '../data/deep.dart';
@@ -170,6 +171,7 @@ void runStartRun(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     'ascension': ascension,
     'character': ch.id,
     'difficulty': difficulty,
+    if (cmd['curve'] == true) 'curve': true,
     'custom_dice': <String, dynamic>{},
     'next_custom_die': 1,
     'tempers_used': 0,
@@ -229,6 +231,12 @@ void runStartRun(Sim sim, Map cmd, List<Map<String, Object?>> events) {
   // generated map), and the whole block is skipped when mutators is empty —
   // normal runs generate and telegraph exactly as before.
   if (sim.mutators.isNotEmpty) _applyMapMutators(sim, map);
+  // The first door is never a bed: a fire at full health was a wasted step.
+  if (sim.run!['curve'] == true && !eternal) {
+    for (final n in (map['nodes'] as Map).values) {
+      if ((n as Map)['layer'] == 2 && n['kind'] == 'rest') n['kind'] = 'fight';
+    }
+  }
   _resolveRewardTelegraphs(sim, map);
   sim.map = map;
   final nodeCount = (map['nodes'] as Map).length;
@@ -471,7 +479,19 @@ void runChooseNode(Sim sim, Map cmd, List<Map<String, Object?>> events) {
     case 'fight':
       final pool = _isDeep(sim)
           ? _deepFoes(layer, elite: false)
-          : _regularsFor(layer);
+          // A route that dodges fights still meets a first-fight foe first.
+          : _regularsFor(
+              sim.run!['curve'] == true && (sim.run!['fights_won'] as int) < 2
+                  ? math.min(layer, 4)
+                  : layer,
+            );
+      // The Eel punishes kept dice; nobody has learned to keep one yet.
+      if (_isDeep(sim) &&
+          sim.run!['deep'] == 1 &&
+          sim.run!['fights_won'] == 0 &&
+          pool.length > 1) {
+        pool.remove('tithe_eel');
+      }
       combatBegin(
         sim,
         pool[sim.rng['combat']!.range(1, pool.length) - 1],

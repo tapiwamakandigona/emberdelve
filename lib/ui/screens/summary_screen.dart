@@ -782,6 +782,7 @@ class SummaryScreen extends StatelessWidget {
                                                     '${run['ascension'] ?? 0}',
                                                   ) ??
                                                   0,
+                                              curve: run['curve'] == true,
                                               shortRoad:
                                                   c.sim?.hasMutator(
                                                     'short_road',
@@ -1275,12 +1276,16 @@ class SummaryScreen extends StatelessWidget {
                     ),
                     child: SizedBox(
                       width: double.infinity,
-                      child: EmberButton(
-                        'Delve again',
-                        key: const ValueKey('delve-again'),
-                        primary: true,
-                        icon: Icons.bolt,
-                        onTap: () => c.delveAgain(),
+                      child: SettleGate(
+                        child: won && !c.inDeep && c.canDescend
+                            ? _DescendOrDelve(c)
+                            : EmberButton(
+                                'Delve again',
+                                key: const ValueKey('delve-again'),
+                                primary: true,
+                                icon: Icons.bolt,
+                                onTap: () => c.delveAgain(),
+                              ),
                       ),
                     ),
                   ),
@@ -1605,7 +1610,10 @@ class _SettlingCount extends StatelessWidget {
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
-    final box = painter.size;
+    // Whole pixels plus a hair: a paragraph laid out in EXACTLY its own
+    // width can round to a wrap, and the last digit used to fall off (54
+    // embers read as 5).
+    final box = Size(painter.width.ceilToDouble() + 2, painter.height);
     painter.dispose();
     return RepaintBoundary(
       child: SizedBox(
@@ -1621,6 +1629,7 @@ class _SettlingCount extends StatelessWidget {
             style: style,
             textAlign: TextAlign.right,
             maxLines: 1,
+            softWrap: false,
             overflow: TextOverflow.visible,
           ),
         ),

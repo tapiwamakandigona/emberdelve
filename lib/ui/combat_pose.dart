@@ -536,8 +536,9 @@ EnemyStrikePlan planEnemyStrike(EnemyStrikeStyle style) => switch (style) {
   // Bosses, elites and brutes hop in and drop their whole mass.
   EnemyStrikeStyle.slam => const EnemyStrikePlan(
     style: EnemyStrikeStyle.slam,
-    windupMs: 280,
-    travelMs: 160,
+    // Weight: a long, readable lift and a fast drop.
+    windupMs: 430,
+    travelMs: 130,
     windupLean: -0.12,
     windupCrouch: 0.86,
     strikeLean: 0.22,

@@ -23,8 +23,10 @@
 // Format v2 (2026-09-01, DEMAND 01f roster expansion): ten payload chars.
 //   bits 0..44   exactly as v1 — the layout never forks;
 //   bits 45..48  delver index HIGH 4 bits (index = high << 4 | low, 0..255)
-//   bit  49      reserved, must be 0 (decode rejects 1: it's a future
-//                format signal, not a delver bit).
+//   bit  49      Rising Curve (2026-12): 1 = the run used the softer start
+//                and harder boss. Always the 10-char form; builds before it
+//                reject the bit, so they say "not a code" instead of
+//                replaying the delve under other rules.
 // COMPATIBILITY CONTRACT: a delver with index 0..15 ALWAYS emits the
 // 9-char v1 form — every code ever shared stays byte-identical, and v1
 // codes decode forever. Only a 17th-or-later delver emits the 10-char
@@ -45,12 +47,14 @@ class DelveChallenge {
   final String difficulty; // 'easy' | 'normal' | 'hard'
   final int ascension;
   final bool shortRoad; // v0.49.0: six-layer Short Delve format
+  final bool curve; // the Rising Curve (see curveFor in sim/combat.dart)
   const DelveChallenge({
     required this.seed,
     required this.character,
     required this.difficulty,
     required this.ascension,
     this.shortRoad = false,
+    this.curve = false,
   });
 }
 
@@ -67,6 +71,7 @@ String? encodeDelveCode({
   required String difficulty,
   required int ascension,
   bool shortRoad = false,
+  bool curve = false,
   // Test seam: the codec is pure over a roster list. Production always
   // uses charactersOrder; tests pass an extended roster to exercise the
   // v2 path before a 17th delver ships.
@@ -82,8 +87,9 @@ String? encodeDelveCode({
   if (shortRoad) bits |= 1 << 44;
   // v1 (9 chars) for the founding sixteen — shared codes stay identical.
   // v2 (10 chars) only when the index needs the high bits.
-  final long = char > 15;
+  final long = char > 15 || curve;
   if (long) bits |= (char >> 4) << 45;
+  if (curve) bits |= 1 << 49;
   final n = long ? 10 : 9;
   final chars = List.filled(n, '');
   for (var i = 0; i < n; i++) {
@@ -120,13 +126,13 @@ DelveChallenge? decodeDelveCode(
   final diff = (bits >> 35) & 3;
   final asc = (bits >> 37) & 127;
   final shortRoad = (bits >> 44) & 1 == 1;
+  var curve = false;
   if (payload.length == 10) {
-    // v2: high index bits + the reserved bit, which MUST be zero.
-    if ((bits >> 49) & 1 == 1) return null;
+    curve = (bits >> 49) & 1 == 1;
     char |= ((bits >> 45) & 15) << 4;
     // A v2 code that fits in v1 is not one this encoder ever made —
     // reject rather than accept two spellings of the same challenge.
-    if (char <= 15) return null;
+    if (char <= 15 && !curve) return null;
   }
   if (seed < 1 || seed > 0x7ffffffe) return null;
   if (char >= roster.length) return null;
@@ -138,6 +144,7 @@ DelveChallenge? decodeDelveCode(
     difficulty: _difficulties[diff],
     ascension: asc,
     shortRoad: shortRoad,
+    curve: curve,
   );
 }
 

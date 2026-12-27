@@ -171,6 +171,9 @@ class _CombatScreenState extends State<CombatScreen> {
       _contactTick.value++;
     });
   }
+  /// When the hand was thrown: the reroll row sits under Roll's lower half,
+  /// so it listens only once the dice are down.
+  bool _diceInAir = false;
   int? selected; // 1-based die index
   bool _busy = false; // input lock while a choreography sequence plays
 
@@ -219,7 +222,29 @@ class _CombatScreenState extends State<CombatScreen> {
   // (struck) with a contact squash (jolt); the delver's hit reaction is a
   // white beat, then a red hurt tint, with a one-frame squash.
   bool _enemyStruck = false, _enemyJolt = false;
+
+  /// The foe's arm has come down: set just before contact, so the strike
+  /// drawing is already there when the number is.
+  bool _enemySwing = false;
+
+  /// Every blow the room feels rocks what hangs and stands in it.
+  final _roomShake = ValueNotifier<RoomShake>((n: 0, force: 0));
+
+  /// A tap on the scenery. While the foe acts, a tap still means "faster".
+  bool _touchScenery(String sound, double rate) {
+    if (_busy) {
+      _fastForwardTap();
+      return false;
+    }
+    Haptics.light();
+    _audio?.playSfx(sound, volume: .45, rate: rate);
+    return true;
+  }
   bool _playerHurt = false, _playerJolt = false;
+  bool _enemyHurt = false;
+
+  /// Blows landed this turn (their pitch climbs with it).
+  int _strikes = 0;
   // Backlog C4-02: a slain boss burns ember-hot after one short white beat
   // (instead of a ~400 ms flat white block) and crumbles from that tint.
   bool _enemyEmber = false;
@@ -323,6 +348,12 @@ class _CombatScreenState extends State<CombatScreen> {
   final GlobalKey _rootKey = GlobalKey();
   final GlobalKey _attackKey = GlobalKey();
   final GlobalKey _blockKey = GlobalKey();
+  final GlobalKey _keepKey = GlobalKey();
+
+  // Dragging a die (combat/drag.dart): null when no die is lifted, 'none'
+  // over nothing, else the verb a drop would spend it on.
+  final ValueNotifier<String?> _dragVerb = ValueNotifier(null);
+  int _dragRoll = 0;
   final Map<int, GlobalKey> _chipKeys = {};
   final List<_Ghost> _ghosts = [];
   int _ghostId = 0;
@@ -400,6 +431,12 @@ class _CombatScreenState extends State<CombatScreen> {
         if (mounted) setState(() => _splash = false);
       });
     }
+    // The foe announces itself once the wipe has cleared.
+    Future.delayed(const Duration(milliseconds: 420), () {
+      if (mounted) {
+        _audio?.playSfx(voiceFor(enemy?['id'] as String? ?? ''), volume: .7);
+      }
+    });
     // v0.180.0 The Spoken Badge: the opening intent is on the badge before
     // the first roll — speak it once the name plate (if any) has cleared.
     Future.delayed(Duration(milliseconds: _splash ? 1900 : 450), () {
@@ -433,6 +470,8 @@ class _CombatScreenState extends State<CombatScreen> {
     _fxTick.dispose();
     _uiTick.dispose();
     _contactTick.dispose();
+    _dragVerb.dispose();
+    _roomShake.dispose();
     super.dispose();
   }
 
@@ -586,6 +625,12 @@ class _CombatScreenState extends State<CombatScreen> {
   bool _impact(int amount, int victimMaxHp) {
     final frac = victimMaxHp <= 0 ? 0.0 : amount / victimMaxHp;
     _shakeKey.currentState?.shake((0.25 + frac * 2.2).clamp(0.0, 1.0));
+    if (amount > 0) {
+      _roomShake.value = (
+        n: _roomShake.value.n + 1,
+        force: (.2 + frac * 2.4).clamp(0.0, 1.0),
+      );
+    }
     return frac >= 0.25;
   }
 
@@ -785,17 +830,23 @@ class _CombatScreenState extends State<CombatScreen> {
   /// Celebrate the sim's combo/reroll events (docs/m4-sim-contract.md §8):
   /// pair/triple/straight get distinct call-outs over the dice tray; ignite
   /// flames the enemy; straight announces the earned free reroll.
+  /// Roomy phones print combos in the strip over the dice; saying it twice
+  /// only covered the strip.
+  bool get _stripShows => _hud(context)?.compact == false;
+
   void _announceCombos(List<Map<String, Object?>> events) {
     final wild = widget.c.hunt?.wild == true;
     final chorus = wild && events.any((e) => e['type'] == 'combo_triple');
     for (final e in events) {
       switch (e['type']) {
         case 'combo_pair':
+          if (_stripShows) break;
           _note(chorus ? 'CHORUS +6' : 'PAIR +${e['bonus']}', icon: Icons.casino);
           break;
         case 'combo_triple':
           // Ignite is announced by burn_applied (it only fires when the sim
           // actually applies burn) — claiming IGNITE here would exaggerate.
+          if (_stripShows) break;
           _note(wild && (e['count'] as int) >= 4 ? 'FURNACE!' : 'TRIPLE!', color: EmberColors.danger, icon: Icons.casino);
           break;
         case 'burn_applied':
@@ -807,6 +858,7 @@ class _CombatScreenState extends State<CombatScreen> {
           );
           break;
         case 'combo_straight':
+          if (_stripShows) break;
           _note(
             wild && (e['length'] as int) >= 5 ? 'SPIRE +4' : 'STRAIGHT!',
             color: EmberColors.kindElite,
@@ -814,8 +866,9 @@ class _CombatScreenState extends State<CombatScreen> {
           );
           break;
         case 'free_reroll_earned':
+          if (_stripShows) break;
           _note(
-            'FREE REROLL NEXT TURN',
+            tr(context, 'FREE REROLL NEXT TURN'),
             color: EmberColors.success,
             icon: Icons.replay,
           );
@@ -845,7 +898,7 @@ class _CombatScreenState extends State<CombatScreen> {
         : null;
     if (tip == null && intent != null) tip = d.onIntent(intent);
     if (tip == ContextTips.blockFades) {
-      _note('BLOCK FADES AFTER THE HIT', color: EmberColors.block, icon: Icons.shield);
+      _note('BIG HIT NEXT · BLOCK IT', color: EmberColors.block, icon: Icons.shield);
       widget.c.dismissTip();
       return;
     }
@@ -968,6 +1021,8 @@ class _CombatScreenState extends State<CombatScreen> {
     }
     final (action, die) = q;
     if (action == 'end_turn') {
+      // The fight already moved on: a second tap must not spend a turn.
+      if ((st['player'] as Map)['rolled'] == null) return;
       _endTurn();
       return;
     }
@@ -1098,7 +1153,10 @@ class _CombatScreenState extends State<CombatScreen> {
     final amount = dmg['amount'] as int? ?? 0;
     final absorbed = dmg['blocked'] as int? ?? 0;
     final landed = amount - absorbed;
-    _audio?.playSfx(absorbed >= amount ? 'block' : 'enemy_hit');
+    _audio?.playSfx(
+      absorbed >= amount ? 'block' : hitSoundFor(_enemy?['id'] as String? ?? ''),
+      rate: strikeRate(_strikes++, _hitSeed),
+    );
     Haptics.medium();
     _spawnPop(
       landed > 0 ? landed : amount,
@@ -1134,13 +1192,16 @@ class _CombatScreenState extends State<CombatScreen> {
     }
     final bigHit = _impact(landed, enemyMax);
     if (bigHit && landed >= 15) _audio?.playSfx('crit');
+    if (bigHit) _spawnFx(_FxKind.dust, onPlayer: false);
     _announceDeep(events.where((e) => e['type'] != 'hp_paid').toList());
     // C4-02: the blow that kills a boss keeps its white contact beat to the
     // hit-stop (<= 120 ms), then the body turns ember-hot. Reduced motion
     // never flashes the boss white at all.
     final bossKill = isBoss && _find(events, 'encounter_won') != null;
     final calmKill = bossKill && Motion.instance.reduced;
-    if (!calmKill) _choreo(() => _enemyFlash = true);
+    // A graze or a blow the shield ate does not light the whole body up.
+    final felt = landed * 12 >= enemyMax || _find(events, 'encounter_won') != null;
+    if (!calmKill && felt) _choreo(() => _enemyFlash = true);
     // Hit-stop: the frame freezes on contact before the knockback releases.
     if (bigHit) await _sleep(_hitStop);
     if (!mounted) return;
@@ -1153,12 +1214,27 @@ class _CombatScreenState extends State<CombatScreen> {
       // Reduced motion: the colour starts draining on the same beat.
       _choreo(() => _enemyDrain = true);
     }
-    _choreo(() => _enemyKnock = true);
-    await _sleep(_knockTime);
+    // One bright beat (60 to 80 ms), then the wound's own colour while the
+    // body gives ground. It used to stay a white cut-out for 260 to 340 ms.
+    _choreo(() {
+      _enemyKnock = true;
+      if (bigHit) _enemyFlash = false;
+      _enemyHurt = landed > 0 && !bossKill && (bigHit || !felt);
+    });
+    await _sleep(_pace(60));
+    if (!mounted) return;
+    if (!bigHit) {
+      _choreo(() {
+        _enemyFlash = false;
+        _enemyHurt = landed > 0 && !bossKill;
+      });
+    }
+    await _sleep(_knockTime - _pace(60));
     if (!mounted) return;
     _choreo(() {
       _playerLunge = false;
       _enemyKnock = false;
+      _enemyHurt = false;
     });
     // Exact-kill / overkill moments (m4 contract §4): arithmetic pays off.
     final exact = _find(events, 'exact_kill');
@@ -1299,6 +1375,7 @@ class _CombatScreenState extends State<CombatScreen> {
       return;
     }
     _busy = true;
+    _strikes = 0;
     _ffwd = 0; // LFP-5: each resolution starts at full speed
     _resolving = true;
     _ui(() {
@@ -1309,7 +1386,7 @@ class _CombatScreenState extends State<CombatScreen> {
     _beginPresentation();
     final events = widget.c.apply({
       'type': 'end_turn',
-    }, terminalHold: const Duration(milliseconds: 1450));
+    }, terminalHold: Duration(milliseconds: _enemy?['boss'] == true ? 2060 : 1800));
     if (encounterEnds(events)) _ui(() => _encounterOver = true);
     final atk = _find(events, 'enemy_attacked');
     if (atk != null) {
@@ -1326,6 +1403,11 @@ class _CombatScreenState extends State<CombatScreen> {
       // Physical wind-up: the enemy leans back and darkens for a beat before
       // the lunge — the strike telegraphs in the body, not just the badge.
       _choreo(() => _enemySquash = true);
+      _audio?.playSfx(
+        voiceFor(_enemy?['id'] as String? ?? ''),
+        volume: .5,
+        rate: strikeRate(0, _hitSeed + (_enemy?['hp'] as int? ?? 0)),
+      );
       // C0-01: the dash itself is short (120-160 ms), so the whoosh starts
       // inside the wind-up to keep its SYNC_POINTS lead (~250 ms before
       // contact).
@@ -1339,7 +1421,12 @@ class _CombatScreenState extends State<CombatScreen> {
         _enemySquash = false;
         _enemyLunge = true;
       });
-      await _beat(_pace(plan.travelMs));
+      // The wind-up is held through the first half of the dash.
+      final held = plan.travelMs * 3 ~/ 5;
+      await _beat(_pace(held));
+      if (!mounted) return;
+      _choreo(() => _enemySwing = true);
+      await _beat(_pace(plan.travelMs - held));
       if (!mounted) return;
       _present([atk, ...events.where((e) => e['type'] == 'thorns_dealt')]);
       final damage = atk['damage'] as int? ?? 0;
@@ -1382,6 +1469,10 @@ class _CombatScreenState extends State<CombatScreen> {
       // one-frame squash under ONE white beat (~70 ms), then burns red for
       // ~120 ms. It used to hold a frozen white silhouette for ~300 ms.
       // A big hit (>= 25% max HP) holds the red beat for the old hit-stop.
+      if (plan.contact == ContactShape.crush) _audio?.playSfx('footfall');
+      if (plan.contact == ContactShape.crush || bigHit) {
+        _spawnFx(_FxKind.dust, onPlayer: true);
+      }
       _choreo(() {
         _enemyStruck = true;
         _enemyJolt = true;
@@ -1405,6 +1496,7 @@ class _CombatScreenState extends State<CombatScreen> {
       if (!mounted) return;
       _choreo(() {
         _enemyLunge = false;
+        _enemySwing = false;
         _enemyStruck = false;
         _playerKnock = false;
         _playerHurt = false;
@@ -1442,7 +1534,7 @@ class _CombatScreenState extends State<CombatScreen> {
     final burnTick = _find(events, 'burn_tick');
     if (burnTick != null && mounted) {
       _present([burnTick]);
-      _audio?.playSfx('enemy_hit', volume: 0.5);
+      _audio?.playSfx('steam', volume: 0.45); // fire, not a blade
       _spawnPop(burnTick['amount'] as int? ?? 0, onPlayer: false);
       _note(
         'BURN',
@@ -1534,7 +1626,10 @@ class _CombatScreenState extends State<CombatScreen> {
     // the tray height is quantized to WHOLE rows (no half-cut dice), and a
     // fold pill signals the overflow when it truly must scroll.
     final trayWidth = MediaQuery.sizeOf(context).width - 2 * Space.l;
-    final chipScale = dice0.length > (compact ? 4 : 8) ? 0.75 : 1.0;
+    final chipScale =
+        dice0.length > (compact ? 4 : height / hudScale < 860 ? 5 : 8)
+        ? 0.75
+        : 1.0;
     final chipW = 64 * chipScale + Space.s;
     final chipH = 80 * chipScale;
     final perRow = math.max(1, ((trayWidth + Space.s) / chipW).floor());
@@ -1573,6 +1668,9 @@ class _CombatScreenState extends State<CombatScreen> {
       freeReroll: player['free_reroll'] == true,
       enemyHp: (enemy['hp'] as int).clamp(0, enemy['max_hp'] as int),
       compact: compact,
+      // Two rows of dice or a shorter phone: End turn shares the reroll row,
+      // so the fight keeps its room.
+      split: compact || height / hudScale < 780 || rowsNeeded > 1,
       maxHudScale: maxHudScale,
       chipScale: chipScale,
       trayViewH: trayViewH,
@@ -1662,6 +1760,7 @@ class _CombatScreenState extends State<CombatScreen> {
                   child: child,
                 ),
               ),
+              Positioned.fill(child: _dropZones()),
               // Assign ghosts + boss-kill flash, scoped to _fxTick: a die
               // flying to its verb no longer rebuilds the tray, the stage or
               // the action zone underneath it.

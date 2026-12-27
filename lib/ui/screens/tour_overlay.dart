@@ -164,8 +164,9 @@ class _TourOverlay extends StatelessWidget {
               Positioned(
                 left: Space.l,
                 right: Space.l,
+                // Under the foe's name and HP, never on them.
                 top: keepTray
-                    ? 52
+                    ? (TourAnchors.rectOf('foe_panel', context)?.bottom ?? 52)
                     : below
                     ? (hole == null ? null : hole.bottom + Space.l)
                     : null,
@@ -174,48 +175,10 @@ class _TourOverlay extends StatelessWidget {
                     : below
                     ? (hole == null ? size.height * 0.28 : null)
                     : size.height - hole.top + Space.l,
-                child: IgnorePointer(child: card),
-              ),
-              // SKIP + progress: small, top-right, always tappable (§Ethics).
-              Positioned(
-                top: Space.l,
-                right: Space.l,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${step + 1} of $total',
-                      style: EmberText.micro.copyWith(
-                        color: EmberColors.textDim,
-                      ),
-                    ),
-                    const SizedBox(width: Space.m),
-                    Semantics(
-                      label: 'Skip tour',
-                      button: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onSkip,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Space.m,
-                            vertical: Space.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: EmberColors.raised,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: EmberColors.line),
-                          ),
-                          child: Text(
-                            'SKIP',
-                            style: EmberText.micro.copyWith(
-                              color: EmberColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: isInfo ? onAdvanceInfo : null,
+                  child: card,
                 ),
               ),
               if (isInfo && hole != null)
@@ -249,7 +212,7 @@ class _TourOverlay extends StatelessWidget {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: Container(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         decoration: BoxDecoration(
           color: EmberColors.surface,
           borderRadius: BorderRadius.circular(14),
@@ -257,7 +220,7 @@ class _TourOverlay extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, color: EmberColors.ember, size: 26),
+            Icon(icon, color: EmberColors.ember, size: 24),
             const SizedBox(width: Space.m),
             Expanded(
               child: Column(
@@ -276,6 +239,45 @@ class _TourOverlay extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(width: Space.s),
+            // Count and way out ride on the card, clear of relics and gear.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${step + 1} of $total',
+                  style: EmberText.micro.copyWith(color: EmberColors.textDim),
+                ),
+                Semantics(
+                  label: 'Skip tour',
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onSkip,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, 0, 0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.m,
+                          vertical: Space.s,
+                        ),
+                        decoration: BoxDecoration(
+                          color: EmberColors.raised,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: EmberColors.line),
+                        ),
+                        child: Text(
+                          'SKIP',
+                          style: EmberText.micro.copyWith(
+                            color: EmberColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

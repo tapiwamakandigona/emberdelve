@@ -564,6 +564,7 @@ class GameController extends ChangeNotifier {
     List<String> mutators = const [],
     bool shortRoad = false,
     bool eternal = false,
+    bool? curve,
   }) {
     // Deterministic-enough seed for real play; runs are still fully replayable
     // from their seed. Daily runs pin [seed] via [startDailyRun]; the play
@@ -614,6 +615,10 @@ class GameController extends ChangeNotifier {
     // Only a fresh, unshared campaign offers the optional combat rules.
     hunt!.eligible =
         !shared && seed == null && !shortRoad && !eternal && boons;
+    // The Rising Curve is the campaign's own shape. Anything pinned to a seed
+    // someone else played (daily, weekly, provings, crucible, older codes)
+    // keeps the numbers it was played with.
+    final curved = curve ?? (seed == null && !shared && !eternal);
     final muts = [
       ...mutators,
       if (shortRoad) 'short_road',
@@ -635,6 +640,7 @@ class GameController extends ChangeNotifier {
       if (boons) 'boons': true,
       if (diff != 'normal') 'difficulty': diff,
       if (muts.isNotEmpty) 'mutators': muts,
+      if (curved) 'curve': true,
     });
     // Opt-in analytics only; no-op without consent (docs/telemetry-events.md).
     TelemetryService.instance.logEvent('run_started', {
@@ -1192,6 +1198,7 @@ class GameController extends ChangeNotifier {
       // The Shorter Road: a retraced short delve must regenerate the SAME
       // six-layer map, so the format rides along with the seed.
       shortRoad: sim?.hasMutator('short_road') ?? false,
+      curve: run?['curve'] == true,
     );
   }
 
@@ -1902,6 +1909,7 @@ class GameController extends ChangeNotifier {
       // The Shorter Road: remembered so the Ledger can rebuild an honest
       // Delve Code — a short run's code must reproduce a short map.
       if (sim?.hasMutator('short_road') ?? false) 'short': true,
+      if (sim?.run?['curve'] == true) 'curve': true,
       // v0.103.0: bank the run's declared mutators (weekly rule, trial-day
       // rule) so the Ledger can state them — and can refuse to offer a
       // Delve Code that a code cannot encode. short_road is excluded: it
@@ -2069,6 +2077,7 @@ class GameController extends ChangeNotifier {
             difficulty: run?['difficulty'] as String? ?? 'normal',
             ascension: run?['ascension'] as int? ?? 0,
             shortRoad: s.hasMutator('short_road'),
+            curve: run?['curve'] == true,
           ) ??
           '',
     );

@@ -170,7 +170,14 @@ class Art {
     required double depth,
     required bool boss,
     required bool deep,
-  }) => stage(
+  }) => stage(stageId(depth: depth, boss: boss, deep: deep));
+
+  /// The room's short name, which also picks its loose props.
+  static String stageId({
+    required double depth,
+    required bool boss,
+    required bool deep,
+  }) => (
     deep
         ? (boss ? 'nadir' : 'deep')
         : boss
@@ -179,7 +186,7 @@ class Art {
         ? 'kiln'
         : depth < .64
         ? 'ash'
-        : 'seam',
+        : 'seam'
   );
 
   /// Painted room headers and ending scenes.
@@ -317,6 +324,41 @@ class Art {
     'the_old_rope': 'event_cave_entrance',
     'the_first_delver': 'event_mining',
   };
+
+  /// The painted place behind each event (assets/images/rooms/ev_*.webp).
+  /// Rooms not listed use the great hall.
+  static const Map<String, List<String>> eventScenes = {
+    'gamble': ['gamblers_table', 'the_debtor', 'the_fair_scale'],
+    'ghost': ['dice_ghost'],
+    'elder': ['old_delver', 'cinder_hermit'],
+    'vault': ['sealed_vault', 'the_pale_lode', 'cracked_geode'],
+    'forge': ['abandoned_forge', 'quenching_trough', 'hollow_bellows', 'cracked_crucible'],
+    'shrine': ['ember_shrine', 'the_tally_stone', 'the_first_delver', 'the_two_marks'],
+    'tunnel': ['collapsed_tunnel', 'the_long_stair', 'the_old_rope', 'serpents_molt'],
+    'peddler': ['wandering_peddler', 'soot_market'],
+    'slag': ['molten_spring', 'slag_pool', 'whispering_coals', 'coin_in_the_coals', 'the_snail_road'],
+    'ashfield': ['ash_garden', 'ember_moths', 'ash_pilgrim', 'soot_choir'],
+    'camp': ['broken_cart', 'last_delvers_pack', 'the_cold_camp', 'delvers_cairn', 'rivals_ledger'],
+    'lantern': ['beggar_wisp', 'the_left_lantern', 'the_first_lantern', 'glowworm_hollow'],
+    'throne': ['tyrants_echo', 'marshals_muster', 'regents_causeway', 'the_kings_toll', 'the_toppled_crown'],
+    'ice': ['the_frozen_stall', 'the_wintered_die', 'the_meltwater_pool'],
+    'bridge': ['the_bridge_keeper'],
+    // The drowned city.
+    'deep_library': ['drowned_library'],
+    'deep_broker': ['the_broker'],
+    'deep_diver': ['bell_diver'],
+    'deep_seeds': ['seed_vault'],
+    'deep_table': ['empty_table'],
+    'deep_kiln': ['cold_kiln'],
+    'deep_names': ['wall_of_names'],
+    'deep_door': ['listening_door'],
+  };
+  static String? eventScene(String id) {
+    for (final e in eventScenes.entries) {
+      if (e.value.contains(id)) return 'ev_${e.key}';
+    }
+    return null;
+  }
 
   static String eventIcon(String eventId) =>
       'assets/images/ui/events/${eventIcons[eventId] ?? 'event_scroll'}.png';

@@ -26,6 +26,7 @@ Future<void> pumpFor(WidgetTester tester, int ms) async {
 void quietTitle(GameController c) {
   c.meta
     ..tourSeenVersion = tourVersion
+    ..runsPlayed = 1
     ..tutorialSeen = true
     ..tipsSeen.addAll(ContextTips.all)
     ..lastSeenNewsVersion = currentAppVersion;

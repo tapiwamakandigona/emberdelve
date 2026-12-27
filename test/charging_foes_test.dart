@@ -3,6 +3,7 @@
 // Presentation only — the strike's windup/travel/contact timing, the sealed
 // sim and the contact timeline are unchanged; only which sheet row the foe's
 // SpriteView draws (and how fast) changes while `_enemyLunge` is up.
+import 'end_turn_util.dart';
 import 'package:emberdelve/ui/motion.dart';
 import 'package:emberdelve/ui/sprites.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +32,7 @@ void main() {
       reason: 'fixture foe has an authored run row',
     );
 
-    await tester.tap(fixture.button('End turn'));
+    await tapEndTurn(tester);
     var ran = false;
     for (var t = 0; t < 1500; t += 20) {
       await tester.pump(const Duration(milliseconds: 20));

@@ -54,6 +54,22 @@ class _MapScreenState extends State<MapScreen>
     }
   }
 
+  /// The node being walked to. The delver takes the path first, then the door
+  /// opens: a third of a second, none under Reduce Motion.
+  int? _heading;
+  Future<void> _go(int node) async {
+    if (_heading != null) return;
+    if (!Motion.instance.reduced) {
+      setState(() => _heading = node);
+      AudioService.instance?.playSfx('footfall', volume: .35, rate: 1.3);
+      await Future<void>.delayed(const Duration(milliseconds: 340));
+      if (!mounted) return;
+    }
+    _walkFrom = node;
+    widget.c.apply({'type': 'choose_node', 'node': node});
+    if (mounted && _heading != null) setState(() => _heading = null);
+  }
+
   @override
   void dispose() {
     Motion.instance.removeListener(_onMotion);
@@ -87,6 +103,7 @@ class _MapScreenState extends State<MapScreen>
     final run = st['run'] as Map;
     final characterId = run['character'] as String? ?? defaultCharacter;
     final curLayer = (nodes['$position']?['layer'] as int?) ?? 1;
+    final foes = _foesAhead(position, reachable);
     final runSeed = c.runSeed;
     if (_walkRunSeed != runSeed ||
         _walkFrom == null ||
@@ -163,6 +180,16 @@ class _MapScreenState extends State<MapScreen>
                             width: cns.maxWidth,
                             child: Stack(
                               children: [
+                                // The places the route runs through, so the
+                                // chart says where you are and what is next.
+                                for (final p in _places(layers, c.inDeep))
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: (p.from - 1) * _rowH - 12,
+                                    height: (p.to - p.from + 1) * _rowH + 56,
+                                    child: _MapPlace(p.art),
+                                  ),
                                 // THE DEEP WALL: far plane, parallax on scroll.
                                 IgnorePointer(
                                   child: RepaintBoundary(
@@ -212,6 +239,34 @@ class _MapScreenState extends State<MapScreen>
                                       ),
                                     ),
                                   ),
+                                // Place names, up the wall where no node or
+                                // path ever runs.
+                                for (final p in _places(layers, c.inDeep))
+                                  Positioned(
+                                    left: 5,
+                                    bottom: (p.from - 1) * _rowH + 14,
+                                    height: (p.to - p.from + 1) * _rowH,
+                                    child: IgnorePointer(
+                                      child: ExcludeSemantics(
+                                        child: RotatedBox(
+                                          quarterTurns: 3,
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              tr(context, p.name),
+                                              textScaler: TextScaler.noScaling,
+                                              style: EmberText.micro.copyWith(
+                                                fontSize: 11,
+                                                letterSpacing: 3,
+                                                fontWeight: FontWeight.w700,
+                                                color: const Color(0xFFE2C9AB),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 for (final e in nodes.entries)
                                   _nodeWidget(
                                     context,
@@ -219,6 +274,14 @@ class _MapScreenState extends State<MapScreen>
                                     cns.maxWidth,
                                     position,
                                     reachable,
+                                    foes['${e.value['id']}'],
+                                  ),
+                                for (final e in foes.entries)
+                                  _foeName(
+                                    context,
+                                    nodes[e.key]!,
+                                    cns.maxWidth,
+                                    e.value,
                                   ),
                                 // Honest reward telegraphs: the sim pre-resolves each
                                 // fight/elite node's offers at start_run; the badge shows
@@ -234,7 +297,7 @@ class _MapScreenState extends State<MapScreen>
                                   nodes,
                                   cns.maxWidth,
                                   h,
-                                  position,
+                                  _heading ?? position,
                                   characterId,
                                 ),
                               ],
@@ -283,15 +346,24 @@ class _MapScreenState extends State<MapScreen>
     int position,
     String characterId,
   ) {
+    final heading = _heading != null;
     final from = _center(nodes['$_walkFrom'] ?? nodes['$position']!, w);
     final to = _center(nodes['$position']!, w);
     final walkKey = '$_walkFrom>$position';
     return TweenAnimationBuilder<double>(
       key: ValueKey(walkKey),
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: _walkFrom == position ? 1 : 650),
+      duration: Duration(
+        milliseconds: _walkFrom == position
+            ? 1
+            : heading
+            ? 320
+            : 650,
+      ),
       curve: Curves.easeInOut,
-      onEnd: () => _walkFrom = position,
+      onEnd: () {
+        if (!heading) _walkFrom = position;
+      },
       builder: (context, f, child) {
         final p = Offset.lerp(from, to, f)!;
         // THE WALKED PATH (2026-09-01): the hop respects reduce motion
@@ -366,6 +438,65 @@ class _MapScreenState extends State<MapScreen>
 
   /// Compact reward telegraph under a fight/elite medallion: die size tinted
   /// by tier (tier 3 gold — the elite's guaranteed rare reads at a glance).
+  // The foes one step ahead (lib/game/foe_peek.dart). Asked once per arrival:
+  // nothing on the map screen can change the answer.
+  Map<String, String> _foes = const {};
+  Object? _foesFor;
+
+  Map<String, String> _foesAhead(int position, Set<int> reachable) {
+    final key = (identityHashCode(widget.c.sim), position);
+    if (widget.c.phase == 'map' && _foesFor != key) {
+      _foesFor = key;
+      _foes = {
+        for (final e in peekFoes(widget.c.sim!, reachable).entries)
+          '${e.key}': e.value,
+      };
+    }
+    return _foes;
+  }
+
+  bool _metFoe(String id) => (widget.c.meta.enemyMet[id] ?? 0) > 0;
+
+  /// The foe's name over its room, for rooms one step away.
+  Widget _foeName(BuildContext context, Map node, double w, String foe) {
+    final center = _center(node, w);
+    final left = (center.dx - 52).clamp(0.0, math.max(0.0, w - 104)).toDouble();
+    return Positioned(
+      left: left,
+      bottom: center.dy + _nodeSize / 2 + 3,
+      width: 104,
+      height: 17,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xD9120C18),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Text(
+                  _metFoe(foe)
+                      ? tr(context, enemyDef(foe).name)
+                      : tr(context, 'New foe'),
+                  style: EmberText.micro.copyWith(
+                    fontSize: 11,
+                    letterSpacing: .2,
+                    color: _metFoe(foe)
+                        ? EmberColors.textPrimary
+                        : EmberColors.textDim,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _telegraphBadge(Map node, double w, Set<int> reachable) {
     final id = node['id'] as int;
     final center = _center(node, w);
@@ -378,12 +509,12 @@ class _MapScreenState extends State<MapScreen>
     };
     final lit = reachable.contains(id);
     return Positioned(
-      left: center.dx - 24,
-      bottom: center.dy - _nodeSize / 2 - 15,
-      width: 48,
+      left: center.dx - 30,
+      bottom: center.dy - _nodeSize / 2 - 18,
+      width: 60,
       child: IgnorePointer(
         child: Opacity(
-          opacity: lit ? 1.0 : 0.55,
+          opacity: lit ? 1.0 : 0.85,
           // FittedBox: the badge is pinned to a 48px-wide slot under the
           // node; at large system font sizes it scales down instead of
           // overflowing the slot.
@@ -392,14 +523,21 @@ class _MapScreenState extends State<MapScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.casino, size: 9, color: tierColor),
-                const SizedBox(width: 2),
-                Text(
-                  'd${def.size}',
-                  style: EmberText.micro.copyWith(
-                    color: tierColor,
-                    fontSize: 9,
-                    shadows: const [Shadow(color: Colors.black, blurRadius: 3)],
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xD9120C18),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Text(
+                      'win d${def.size}',
+                      style: EmberText.micro.copyWith(
+                        color: tierColor,
+                        fontSize: 11,
+                        letterSpacing: .2,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -416,6 +554,7 @@ class _MapScreenState extends State<MapScreen>
     double w,
     int position,
     Set<int> reachable,
+    String? foe,
   ) {
     final id = node['id'] as int;
     final kind = node['kind'] as String;
@@ -437,7 +576,12 @@ class _MapScreenState extends State<MapScreen>
                 ? ', you are here'
                 : isReachable
                 ? ', reachable'
-                : ', out of reach'}',
+                : ', out of reach'}'
+            '${foe == null
+                ? ''
+                : _metFoe(foe)
+                ? ', ${enemyDef(foe).name}'
+                : ', a foe you have not met'}',
         button: isReachable,
         container: true,
         child: GestureDetector(
@@ -448,7 +592,7 @@ class _MapScreenState extends State<MapScreen>
           // AnimatedBuilder — a key can't rot like that.
           key: ValueKey('map-node-$id'),
           onTap: isReachable
-              ? () => widget.c.apply({'type': 'choose_node', 'node': id})
+              ? () => _go(id)
               : null,
           // Perf (2026-07-25): this used to be an AnimatedBuilder around the
           // whole medallion, so every glow frame rebuilt the CustomPaint, the
@@ -479,8 +623,10 @@ class _MapScreenState extends State<MapScreen>
                   height: _nodeSize,
                   child: Center(
                     child: Opacity(
-                      opacity: isReachable || isHere ? 1.0 : 0.55,
-                      child: _nodeIcon(kind),
+                      opacity: isReachable || isHere ? 1.0 : 0.82,
+                      child: foe == null
+                          ? _nodeIcon(kind)
+                          : _FoeFace(foe, met: _metFoe(foe)),
                     ),
                   ),
                 ),
@@ -491,6 +637,96 @@ class _MapScreenState extends State<MapScreen>
       ),
     );
   }
+}
+
+/// Painted stretches of the route, bottom up, matching the stage each fight
+/// on that floor is fought in (Art.stageFor reads the same thirds).
+List<({int from, int to, String art, String name})> _places(
+  int layers,
+  bool deep,
+) {
+  if (deep) {
+    return [
+      (from: 1, to: layers - 1, art: 'deep', name: 'THE DROWNED CITY'),
+      (from: layers, to: layers, art: 'nadir', name: 'THE LAST DOOR'),
+    ];
+  }
+  final a = math.max(2, (layers * .34).round());
+  final b = math.max(a + 1, (layers * .67).round());
+  return [
+    (from: 1, to: a, art: 'kiln', name: 'THE KILN'),
+    (from: a + 1, to: b, art: 'ash', name: 'THE ASH ROAD'),
+    (from: b + 1, to: layers - 1, art: 'seam', name: 'THE SEAM'),
+    (from: layers, to: layers, art: 'crown', name: 'CROWN HALL'),
+  ].where((p) => p.to >= p.from).toList();
+}
+
+/// A foe standing in its medallion: itself once met, a dark shape until then.
+class _FoeFace extends StatelessWidget {
+  const _FoeFace(this.id, {required this.met});
+  final String id;
+  final bool met;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = SizedBox(
+      width: 42,
+      height: 42,
+      child: FittedBox(
+        child: SpriteView(id, height: 42, animate: false),
+      ),
+    );
+    return ClipOval(
+      child: met
+          ? body
+          : ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                Color(0xFF7A6A86),
+                BlendMode.srcIn,
+              ),
+              child: body,
+            ),
+    );
+  }
+}
+
+class _MapPlace extends StatelessWidget {
+  const _MapPlace(this.art);
+  final String art;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: RepaintBoundary(
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0x00FFFFFF),
+              Color(0xB3FFFFFF),
+              Color(0xB3FFFFFF),
+              Color(0x00FFFFFF),
+            ],
+            stops: [0, .22, .78, 1],
+          ).createShader(r),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                Art.stage(art),
+                fit: BoxFit.cover,
+                cacheWidth: 700,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              const ColoredBox(color: Color(0x66100B18)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Spoken name for a node kind (TalkBack label; mirrors _kindIcon).
@@ -617,7 +853,7 @@ class _MedallionPainter extends CustomPainter {
         ..color = here
             ? EmberColors.textPrimary
             : dimmed
-            ? Color.lerp(kindColor, Colors.black, 0.5)!
+            ? Color.lerp(kindColor, Colors.black, 0.28)!
             : kindColor,
     );
     canvas.drawCircle(
@@ -774,7 +1010,7 @@ class _MapScenePainter extends CustomPainter {
 
     // Trails.
     final dim = Paint()
-      ..color = const Color(0xFF4A4058)
+      ..color = const Color(0xFF8A7AA3)
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
     final hot = Paint()
@@ -798,7 +1034,7 @@ class _MapScenePainter extends CustomPainter {
     // Fog of war: rows beyond the next one sink into darkness.
     for (var layer = curLayer + 2; layer <= layers; layer++) {
       final depth = layer - curLayer - 1; // 1, 2, 3...
-      final alpha = (0.14 * depth).clamp(0.0, 0.5);
+      final alpha = (0.05 * depth).clamp(0.0, 0.22);
       final top = size.height - (layer - 1) * _MapScreenState._rowH - 68;
       canvas.drawRect(
         Rect.fromLTWH(0, top, size.width, _MapScreenState._rowH),

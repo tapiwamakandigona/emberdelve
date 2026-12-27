@@ -1,0 +1,93 @@
+{
+  "name": "Verified Play internal candidate",
+  "on": {
+    "push": {
+      "branches": [
+        "release-prep/device-support-20261227"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "env": {
+        "EXPECTED_PACKAGE": "com.tsorostudios.emberdelve",
+        "EXPECTED_CODE": "225",
+        "EXPECTED_CERT_SHA256": "031acb42566a51d5b59ffd5deb173f1b0e817a9edff1bb6979f68564d44b7a0d",
+        "EXPECTED_ABIS": "armeabi-v7a,arm64-v8a,x86_64",
+        "GAME_SLUG": "emberdelve-0.201.0-225"
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4"
+        },
+        {
+          "uses": "actions/setup-java@v4",
+          "with": {
+            "distribution": "temurin",
+            "java-version": "17"
+          }
+        },
+        {
+          "uses": "subosito/flutter-action@v2",
+          "with": {
+            "flutter-version": "3.44.9",
+            "cache": true
+          }
+        },
+        {
+          "name": "Load the existing upload key",
+          "run": "set -euo pipefail\numask 077\ntest -n \"$KS_B64\" && test -n \"$STORE_PASS\" && test -n \"$ANDROID_KEY_ALIAS\"\nprintf '%s' \"$KS_B64\" | base64 -d > \"$RUNNER_TEMP/upload.keystore\"\nif [ -z \"$KEY_PASS\" ]; then KEY_PASS=\"$STORE_PASS\"; fi\nprintf '%s' \"$STORE_PASS\" > \"$RUNNER_TEMP/store-pass.txt\"\nprintf '%s' \"$KEY_PASS\" > \"$RUNNER_TEMP/key-pass.txt\"\necho \"XDG_DATA_HOME=$RUNNER_TEMP/game-test-data\" >> \"$GITHUB_ENV\"\nmkdir -p out\n",
+          "env": {
+            "KS_B64": "${{ secrets.ANDROID_KEYSTORE_BASE64 }}",
+            "STORE_PASS": "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}",
+            "KEY_PASS": "${{ secrets.ANDROID_KEY_PASSWORD }}",
+            "ANDROID_KEY_ALIAS": "${{ secrets.ANDROID_KEY_ALIAS }}"
+          }
+        },
+        {
+          "name": "Analyze and test the supplied source",
+          "run": "set -euo pipefail\nflutter pub get\nflutter analyze > out/analyze.log 2>&1 || { tail -100 out/analyze.log; exit 1; }\nflutter test --reporter expanded > out/tests.log 2>&1 || { tail -100 out/tests.log; exit 1; }"
+        },
+        {
+          "name": "Build with the original native Android configuration",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport os,pathlib\np=pathlib.Path(os.environ['RUNNER_TEMP'])\npassword=(p/'store-pass.txt').read_text()\nkeypass=(p/'key-pass.txt').read_text()\npathlib.Path('android/key.properties').write_text('storeFile='+str(p/'upload.keystore')+'\\nstorePassword='+password+'\\nkeyPassword='+keypass+'\\nkeyAlias='+os.environ['ANDROID_KEY_ALIAS']+'\\n')\nPY\nflutter build appbundle --release --build-name=0.201.0 --build-number=225\ncp build/app/outputs/bundle/release/app-release.aab \"out/$GAME_SLUG.aab\"",
+          "env": {
+            "ANDROID_KEY_ALIAS": "${{ secrets.ANDROID_KEY_ALIAS }}"
+          }
+        },
+        {
+          "name": "Verify final signature, identity, ABIs and 16 KB support",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nfrom pathlib import Path\nimport zipfile,re,os\np=Path('out')/(os.environ['GAME_SLUG']+'.aab')\nwith zipfile.ZipFile(p) as src, zipfile.ZipFile('out/unsigned.aab','w') as dst:\n for item in src.infolist():\n  if not re.fullmatch(r'META-INF/(MANIFEST\\.MF|[^/]+\\.(SF|RSA|DSA|EC))',item.filename,re.I):\n   dst.writestr(item,src.read(item))\np.unlink()\nPY\njarsigner -keystore \"$RUNNER_TEMP/upload.keystore\" -storepass:file \"$RUNNER_TEMP/store-pass.txt\" -keypass:file \"$RUNNER_TEMP/key-pass.txt\" -digestalg SHA-256 -sigalg SHA256withRSA -signedjar \"out/$GAME_SLUG.aab\" out/unsigned.aab \"$ANDROID_KEY_ALIAS\"\nrm out/unsigned.aab\ncurl --retry 3 -fsSL https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o \"$RUNNER_TEMP/bundletool.jar\"\nexport BUNDLETOOL=\"$RUNNER_TEMP/bundletool.jar\"\npython3 tools/release_validate.py \"out/$GAME_SLUG.aab\"\nsha256sum \"out/$GAME_SLUG.aab\" > \"out/$GAME_SLUG.sha256\"\n",
+          "env": {
+            "ANDROID_KEY_ALIAS": "${{ secrets.ANDROID_KEY_ALIAS }}"
+          }
+        },
+        {
+          "name": "Encrypt the signed deliverable for local transfer",
+          "run": "mkdir -p deliverables\nopenssl cms -encrypt -binary -aes-256-cbc -in \"out/$GAME_SLUG.aab\" -outform DER -out \"deliverables/$GAME_SLUG.aab.cms\" .github/release-transfer.crt\ncp out/*.validation.json out/*.manifest.xml out/*.sha256 deliverables/"
+        },
+        {
+          "name": "Remove temporary signing material",
+          "run": "rm -f \"$RUNNER_TEMP/upload.keystore\" \"$RUNNER_TEMP/store-pass.txt\" \"$RUNNER_TEMP/key-pass.txt\" \"$RUNNER_TEMP/upload-private.pem\"",
+          "if": "always()"
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "emberdelve-225-encrypted-candidate",
+            "path": "deliverables/\nout/*.log",
+            "retention-days": 14,
+            "if-no-files-found": "error"
+          },
+          "if": "always()"
+        }
+      ]
+    }
+  }
+}

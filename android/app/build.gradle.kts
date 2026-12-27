@@ -78,12 +78,8 @@ android {
     buildTypes {
         release {
             // Permanent upload key when key.properties exists (local dev or CI);
-            // debug keys otherwise so `flutter run --release` still works.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // missing release signing configuration causes the build to fail.
+            signingConfig = signingConfigs.getByName("release")
             // R8 shrinking/optimization (Play technical-quality recommendation,
             // issue #94). Keep rules for reflection-heavy plugins live in
             // proguard-rules.pro.

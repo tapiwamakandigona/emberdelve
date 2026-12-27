@@ -12,6 +12,7 @@
 // samples every 20 ms frame. For every frame where the hero's damage number
 // is visible it asserts the number's painted glyphs do not intersect the
 // delver's sprite box. Nothing about the simulation is touched.
+import 'end_turn_util.dart';
 import 'package:emberdelve/ui/fx.dart';
 import 'package:emberdelve/ui/motion.dart';
 import 'package:emberdelve/ui/screens.dart';
@@ -77,7 +78,7 @@ Future<void> heroHitCase(WidgetTester tester, {required Size size}) async {
   }
   expect(heroSprite(), findsWidgets);
   // No die assigned to Block, so the foe's shown attack lands on the delver.
-  await tester.tap(button('End turn'));
+  await tapEndTurn(tester);
 
   var sawNumber = false;
   final problems = <String>[];

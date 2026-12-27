@@ -3,6 +3,7 @@
 // as real die faces (pips over the die art), HP bars are segmented ember bars
 // with a damage ghost trail, and panels light warm-from-below.
 import 'dart:math' as math;
+import 'dart:ui' as ui show Image, PictureRecorder;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../audio/audio_service.dart';
@@ -11,6 +12,7 @@ import '../data/dice.dart';
 import '../data/skins.dart';
 import '../data/finishes.dart';
 import '../sim/run_dice.dart';
+import 'art.dart';
 import 'die_material.dart';
 import 'flash_toast.dart';
 import 'theme.dart';
@@ -841,6 +843,7 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _loadArt();
     _tumble.addListener(() {
       // LFP-1b: settle beat — one light haptic per die as it lands.
       if (!_settled && _tumble.value >= _flightSplit) {
@@ -853,6 +856,7 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(DieChip old) {
     super.didUpdateWidget(old);
+    if (widget.dieId != old.dieId) _loadArt();
     if (widget.rollToken != old.rollToken && widget.value != null) {
       Future.delayed(Duration(milliseconds: widget.tumbleDelayMs), () {
         if (!mounted) return;
@@ -936,7 +940,13 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
               flight: widget.flight && _tumble.isAnimating,
               flightProgress: f,
             );
-            final face = _face(def, showValue, runDie);
+            // In the air a die is one picture, tilted. On the table it is
+            // the drawn face again.
+            final face =
+                (_tumble.isAnimating
+                    ? _thrown(context, def, showValue, runDie)
+                    : null) ??
+                _face(def, showValue, runDie);
             // LFP-1: physical throw — arc in from the throw origin with
             // spin, then one soft bounce as it settles into the slot. The
             // in-place hop remains for non-tray contexts (flight == false).
@@ -992,6 +1002,102 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
             );
           },
         ),
+      ),
+    );
+  }
+
+  // -- The die in the air ---------------------------------------------------
+  // A drawn face is some twenty paints with clips and gradients. Tilting all
+  // of them made the graphics chip build a program for each on the first Roll
+  // of a session, which froze the throw. So the face is drawn once, flat, and
+  // the throw moves that picture. Pictures are shared by all dice and kept.
+  static final Map<int, ui.Image> _art = {};
+  static final Map<Object, ui.Image> _faces = {};
+  static const _faceLimit = 64;
+
+  void _loadArt() {
+    final size = resolveRunDie(widget.run, widget.dieId).def.size;
+    if (_art.containsKey(size)) return;
+    final stream = AssetImage(Art.dieIcon(size)).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener once;
+    once = ImageStreamListener((info, _) {
+      _art.putIfAbsent(size, () => info.image.clone());
+      info.dispose();
+      stream.removeListener(once);
+    }, onError: (_, _) => stream.removeListener(once));
+    stream.addListener(once);
+  }
+
+  /// Null until the die's art is decoded, and then the drawn face is used.
+  Widget? _thrown(BuildContext context, DieDef def, int? value, RunDie runDie) {
+    final art = _art[def.size];
+    if (art == null || value == null || widget.assigned) return null;
+    final worn = finishes[widget.skin] ?? dieSkinDef(widget.skin);
+    final material = worn.id == defaultDieSkin ? materialFor(def) : null;
+    final skin = material ?? worn;
+    final maxed = widget.maxed && value == widget.value;
+    final ring = maxed
+        ? EmberColors.gold
+        : def.mods.isNotEmpty
+        ? (material == null ? EmberColors.kindElite : Color(material.bodyArgb))
+              .withValues(alpha: 0.5)
+        : null;
+    final scale = MediaQuery.devicePixelRatioOf(context);
+    final key = (def.size, value, skin.bodyArgb, skin.inkArgb, ring?.toARGB32(), maxed, scale);
+    var image = _faces.remove(key);
+    if (image == null) {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..scale(scale);
+      canvas.drawImageRect(
+        art,
+        Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
+        const Rect.fromLTWH(0, 0, 64, 64),
+        Paint()
+          ..filterQuality = FilterQuality.none
+          ..colorFilter = skin.bodyArgb == 0xFFFFFFFF
+              ? null
+              : ColorFilter.mode(Color(skin.bodyArgb), BlendMode.modulate),
+      );
+      _FacePainter(
+        inTray: widget.flight,
+        value: value,
+        sides: def.size,
+        maxed: maxed,
+        ink: Color(skin.inkArgb),
+        dimensional: true,
+        ringColor: ring,
+      ).paint(canvas, const Size(64, 64));
+      final picture = recorder.endRecording();
+      final side = (64 * scale).ceil();
+      image = picture.toImageSync(side, side);
+      picture.dispose();
+    }
+    _faces[key] = image;
+    if (_faces.length > _faceLimit) _faces.remove(_faces.keys.first)!.dispose();
+    return SizedBox(
+      width: 64,
+      height: 80,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 1,
+            child: CustomPaint(
+              size: const Size(64, 64),
+              painter: _ThrownPainter(image),
+            ),
+          ),
+          if (runDie.custom)
+            Positioned(
+              top: 3,
+              right: 2,
+              child: _RuneMark(
+                rune: runDie.rune!,
+                face: runDie.temperedFace!,
+                tier: runDie.tier,
+                live: value == runDie.temperedFace,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1070,6 +1176,7 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
                   Positioned.fill(
                     child: CustomPaint(
                       foregroundPainter: _FacePainter(
+                        inTray: widget.flight,
                         value: value,
                         sides: def.size,
                         maxed: glowMaxed,
@@ -1128,6 +1235,20 @@ class _DieChipState extends State<DieChip> with SingleTickerProviderStateMixin {
   }
 }
 
+class _ThrownPainter extends CustomPainter {
+  _ThrownPainter(this.face);
+  final ui.Image face;
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
+    face,
+    Rect.fromLTWH(0, 0, face.width.toDouble(), face.height.toDouble()),
+    Offset.zero & size,
+    Paint()..filterQuality = FilterQuality.low,
+  );
+  @override
+  bool shouldRepaint(_ThrownPainter old) => old.face != face;
+}
+
 /// Selection ring drawn around the die silhouette (not a rounded-rect box).
 /// Die face content painted over the die art.
 ///
@@ -1149,7 +1270,9 @@ class _FacePainter extends CustomPainter {
   /// v0.4.3 P1: pip/numeral ink from the lit dice skin. Defaults to the
   /// original bone ink so every pre-skin call site paints unchanged.
   final Color ink;
+  final bool inTray;
   _FacePainter({
+    this.inTray = false,
     required this.value,
     required this.sides,
     this.maxed = false,
@@ -1455,15 +1578,18 @@ class _FacePainter extends CustomPainter {
       _numeral(
         canvas,
         size,
-        '$sides',
-        color: ink.withValues(alpha: 0.30),
-        fontSize: size.shortestSide * 0.30,
+        // In the tray a faint 6 read as a rolled 6; on a card the number is
+        // simply the die's size.
+        inTray ? '?' : '$sides',
+        color: ink.withValues(alpha: 0.34),
+        fontSize: size.shortestSide * 0.34,
         weight: FontWeight.w700,
       );
       _paintRing(canvas, size);
       return;
     }
-    if (sides == 4) {
+    // Pips stop being readable at a glance past six.
+    if (sides == 4 || sides > 6) {
       _numeral(
         canvas,
         size,
@@ -1549,22 +1675,27 @@ class Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   final Color? color;
+
+  /// Frame colour, for the few panels that should outrank the rest.
+  final Color? accent;
   const Panel({
     super.key,
+    this.accent,
     required this.child,
     this.padding = const EdgeInsets.all(Space.l),
     this.color,
   });
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _PanelPainter(color ?? EmberColors.surface),
+    painter: _PanelPainter(color ?? EmberColors.surface, accent),
     child: Padding(padding: padding, child: child),
   );
 }
 
 class _PanelPainter extends CustomPainter {
   final Color color;
-  _PanelPainter(this.color);
+  final Color? accent;
+  _PanelPainter(this.color, [this.accent]);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1598,8 +1729,8 @@ class _PanelPainter extends CustomPainter {
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3
-        ..color = EmberColors.line,
+        ..strokeWidth = accent == null ? 1.3 : 2
+        ..color = accent ?? EmberColors.line,
     );
     // Warm hairline along the bottom (lit-from-below rule).
     canvas.drawLine(

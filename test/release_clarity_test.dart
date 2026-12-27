@@ -12,7 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'forge_unlock_test.dart' show FakeGateway;
 
 const _spendCopy =
-    'Roll, then tap a die. ATTACK and BLOCK show a preview before you '
+    'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK '
+    'and BLOCK show a preview before you '
     'spend it. Choose one: that die is used for this turn. When you are '
     'ready, END TURN lets the enemy make the move shown above its head.';
 

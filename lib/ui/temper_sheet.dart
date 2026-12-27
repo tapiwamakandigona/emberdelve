@@ -13,9 +13,13 @@ import '../sim/run_dice.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-Future<void> showTemperSheet(BuildContext context, GameController c) {
+/// What the player settled on. The caller applies it, so the anvil can show
+/// it happening first.
+typedef TemperPick = ({int die, int face, String rune});
+
+Future<TemperPick?> showTemperSheet(BuildContext context, GameController c) {
   AudioService.instance?.playSfx('ui_tap');
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<TemperPick>(
     context: context,
     backgroundColor: EmberColors.bg,
     isScrollControlled: true,
@@ -210,13 +214,9 @@ class _TemperSheetState extends State<TemperSheet> {
                 onTap: !ready
                     ? null
                     : () {
-                        c.apply({
-                          'type': 'temper_face',
-                          'die': die,
-                          'face': _face,
-                          'rune': _rune,
-                        });
-                        Navigator.of(context).pop();
+                        Navigator.of(
+                          context,
+                        ).pop<TemperPick>((die: die, face: _face!, rune: _rune!));
                       },
               ),
             ],

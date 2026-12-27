@@ -3,6 +3,9 @@ import '../sim/sim.dart';
 import '../sim/combos.dart';
 import 'hunt.dart';
 
+/// The most one charged die can add.
+const int wildCap = 30;
+
 typedef Spark = ({String name, String rule, int power});
 
 /// Face patterns have different values for different delvers. All reads
@@ -261,7 +264,9 @@ void wildfire(Sim s, Hunt h, List<Map<String, Object?>> events) {
       ? 'Furnace'
       : '${skill.name} + Furnace';
   h.charged = target;
-  h.bonus = min(96, base * factor);
+  // Dice show 1 to 12. A single +44 made every other choice in the hand
+  // pointless, so the charge tops out where it still feels enormous.
+  h.bonus = min(wildCap, base * factor);
   h.chain =
       '$source $base${doubleOath ? " ×2 oath" : ""}${nova ? " ×2 nova" : ""}${h.bankLevel > 0 ? " ×${1 << h.bankLevel} bank" : ""}';
   if (base * factor > h.bonus) h.chain += ' (cap 96)';

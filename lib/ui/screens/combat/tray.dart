@@ -1,6 +1,6 @@
-// lib/ui/screens/combat/tray.dart â€” part of screens.dart (see library header there).
+// lib/ui/screens/combat/tray.dart — part of screens.dart (see library header there).
 // HUD band: the dice tray and its scale-to-fit chips.
-// Extracted from combat_screen.dart 2026-07-26 (remaining-work Â§7);
+// Extracted from combat_screen.dart 2026-07-26 (remaining-work §7);
 // mechanical, behaviour-preserving. Same library: private access is
 // unchanged and no public API moved.
 part of '../../screens.dart';
@@ -16,7 +16,7 @@ extension _CombatTrayBand on _CombatScreenState {
     final trayScrolls = h.trayScrolls;
     final hiddenDice = h.hiddenDice;
     return // Dice tray (its call-outs are drawn by _trayCallouts, outside the
-    // inert dim; in reroll mode taps pick the unassigned dice to risk â€”
+    // inert dim; in reroll mode taps pick the unassigned dice to risk —
     // assigned dice never join the selection).
     // Bounded + scrollable: a fat late-run pool can wrap to many rows, so
     // past ~2 rows the tray scrolls instead of squeezing the stage out and
@@ -31,14 +31,19 @@ extension _CombatTrayBand on _CombatScreenState {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (rolled != null && !h.compact)
+              // The strip keeps its height before and between combos, so the
+              // stage and the hand never move when dice are thrown.
+              if (!h.compact)
                 Builder(
                   builder: (context) {
+                    final stripH =
+                        MediaQuery.textScalerOf(context).scale(16) + 8;
+                    if (rolled == null) return SizedBox(height: stripH);
                     final combos = detectCombos(rolled);
                     if (combos.pairs.isEmpty &&
                         !combos.hasTriple &&
                         !combos.hasStraight) {
-                      return const SizedBox.shrink();
+                      return SizedBox(height: stripH);
                     }
                     final chord = widget.c.hunt?.wild == true
                         ? harmony(combos)
@@ -67,14 +72,17 @@ extension _CombatTrayBand on _CombatScreenState {
                       if (combos.hasStraight)
                         (
                           label: chord != null && chord.spire > 0
-                              ? 'SPIRE +4 · FREE REROLL'
-                              : tr(context, 'STRAIGHT · FREE REROLL'),
+                              ? 'SPIRE +4 · FREE REROLL NEXT TURN'
+                              : tr(context, 'STRAIGHT · FREE REROLL NEXT TURN'),
                           icon: Icons.bolt,
                           color: EmberColors.success,
                         ),
                     ];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: Space.xs),
+                    return SizedBox(
+                      height: stripH,
+                      child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
                       child: TweenAnimationBuilder<double>(
                         key: ValueKey('synergy-pop-$_rollGen-${badges.length}'),
                         tween: Tween(
@@ -87,14 +95,15 @@ extension _CombatTrayBand on _CombatScreenState {
                         curve: Curves.easeOutBack,
                         builder: (context, scale, child) =>
                             Transform.scale(scale: scale, child: child),
-                        child: Wrap(
+                        child: Row(
                           key: const ValueKey('tray-synergy-banner'),
-                          alignment: WrapAlignment.center,
-                          spacing: Space.xs,
-                          runSpacing: Space.xs,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             for (final b in badges)
                               Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: Space.xs / 2,
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: Space.s,
                                   vertical: 1.5,
@@ -122,17 +131,12 @@ extension _CombatTrayBand on _CombatScreenState {
                                   children: [
                                     Icon(b.icon, size: 11, color: b.color),
                                     const SizedBox(width: 4),
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          b.label,
-                                          maxLines: 1,
-                                          style: EmberText.micro.copyWith(
-                                            color: b.color,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
+                                    Text(
+                                      b.label,
+                                      maxLines: 1,
+                                      style: EmberText.micro.copyWith(
+                                        color: b.color,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ],
@@ -140,6 +144,7 @@ extension _CombatTrayBand on _CombatScreenState {
                               ),
                           ],
                         ),
+                      ),
                       ),
                     );
                   },
@@ -168,64 +173,77 @@ extension _CombatTrayBand on _CombatScreenState {
                             child: _EchoDie(
                               sim: widget.c.sim,
                               index: i,
-                              child: _trayChip(
+                              child: _dragDie(
+                                h,
+                                i,
                                 chipScale,
+                                _trayChip(
+                                  chipScale,
+                                  DieChip(
+                                    dice0[i - 1],
+                                    skin: widget.c.activeRunSkin,
+                                    run: widget.c.state?['run'] as Map?,
+                                    // A kept die shows its face before the throw.
+                                    value: rolled != null
+                                        ? rolled[i - 1]
+                                        : ((h.player['kept'] as Map?)?['$i']
+                                                  as Map?)?['face']
+                                              as int?,
+                                    assigned:
+                                        assigned['$i'] != null &&
+                                        assigned['$i'] != 'keep',
+                                    selected: _rerollMode
+                                        ? _rerollSel.contains(i)
+                                        : selected == i,
+                                    maxed: maxed != null && maxed[i - 1],
+                                    contribution: _assignedValue[i],
+                                    flight: true, // LFP-1: thrown, not refreshed
+                                    onSettle: Haptics.light, // LFP-1b rattle
+                                    rollToken: _tokenFor(i),
+                                    // 50 ms cascade so the tumble reads left-to-right.
+                                    tumbleDelayMs: (i - 1) * 50,
+                                    // v0.3.1 F1/F2: selection is pure UI state, so dice
+                                    // stay tappable during choreography; a spent die
+                                    // answers with an explicit call-out instead of
+                                    // silently eating the tap.
+                                    onTap: rolled == null
+                                        ? null
+                                        : assigned['$i'] == 'keep'
+                                        ? () => _keep(i)
+                                        : assigned['$i'] != null
+                                        ? () => _note(
+                                            'ALREADY ASSIGNED',
+                                            color: EmberColors.textDim,
+                                            icon: Icons.do_not_disturb_alt,
+                                          )
+                                        : _rerollMode
+                                        ? () => _ui(
+                                            () => _rerollSel.contains(i)
+                                                ? _rerollSel.remove(i)
+                                                : _rerollSel.add(i),
+                                          )
+                                        : () {
+                                            Haptics.light();
+                                            _ui(
+                                              () => selected = selected == i
+                                                  ? null
+                                                  : i,
+                                            );
+                                            if (selected != null) {
+                                              widget.c.tourMoment(
+                                                TourMoment.diePicked,
+                                              );
+                                            }
+                                          },
+                                  ),
+                                ),
                                 DieChip(
                                   dice0[i - 1],
                                   skin: widget.c.activeRunSkin,
                                   run: widget.c.state?['run'] as Map?,
-                                  // A kept die shows its face before the throw.
-                                  value: rolled != null
-                                      ? rolled[i - 1]
-                                      : ((h.player['kept'] as Map?)?['$i']
-                                                as Map?)?['face']
-                                            as int?,
-                                  assigned:
-                                      assigned['$i'] != null &&
-                                      assigned['$i'] != 'keep',
-                                  selected: _rerollMode
-                                      ? _rerollSel.contains(i)
-                                      : selected == i,
+                                  value: rolled?[i - 1],
+                                  selected: true,
                                   maxed: maxed != null && maxed[i - 1],
-                                  contribution: _assignedValue[i],
-                                  flight: true, // LFP-1: thrown, not refreshed
-                                  onSettle: Haptics.light, // LFP-1b rattle
-                                  rollToken: _tokenFor(i),
-                                  // 50 ms cascade so the tumble reads left-to-right.
-                                  tumbleDelayMs: (i - 1) * 50,
-                                  // v0.3.1 F1/F2: selection is pure UI state, so dice
-                                  // stay tappable during choreography; a spent die
-                                  // answers with an explicit call-out instead of
-                                  // silently eating the tap.
-                                  onTap: rolled == null
-                                      ? null
-                                      : assigned['$i'] == 'keep'
-                                      ? () => _keep(i)
-                                      : assigned['$i'] != null
-                                      ? () => _note(
-                                          'ALREADY ASSIGNED',
-                                          color: EmberColors.textDim,
-                                          icon: Icons.do_not_disturb_alt,
-                                        )
-                                      : _rerollMode
-                                      ? () => _ui(
-                                          () => _rerollSel.contains(i)
-                                              ? _rerollSel.remove(i)
-                                              : _rerollSel.add(i),
-                                        )
-                                      : () {
-                                          Haptics.light();
-                                          _ui(
-                                            () => selected = selected == i
-                                                ? null
-                                                : i,
-                                          );
-                                          if (selected != null) {
-                                            widget.c.tourMoment(
-                                              TourMoment.diePicked,
-                                            );
-                                          }
-                                        },
                                 ),
                               ),
                             ),
@@ -236,7 +254,7 @@ extension _CombatTrayBand on _CombatScreenState {
                 ),
               ),
               // Fold indicator: an explicit "+N" pill under the last whole
-              // row â€” replaces the fade+chevron that read as a glitch over
+              // row — replaces the fade+chevron that read as a glitch over
               // half-cut dice (owner feedback 2026-07-24).
               if (trayScrolls)
                 Padding(
@@ -278,8 +296,8 @@ extension _CombatTrayBand on _CombatScreenState {
   }
 
   /// C0-03 + C1-02: the tray lane. Its call-outs rest in the strip between
-  /// the HP bar and the dice, beside the "YOUR HP" caption â€” never on the HP
-  /// numerals, the bar, the dice or a sprite â€” at >= 12 sp. The layer sits
+  /// the HP bar and the dice, beside the "YOUR HP" caption — never on the HP
+  /// numerals, the bar, the dice or a sprite — at >= 12 sp. The layer sits
   /// OUTSIDE the tray's inert dim (see build), so a reward read on the
   /// killing blow never fades with the dice, and it ignores pointers.
   Widget _trayCallouts(BuildContext context, _Hud h) => IgnorePointer(

@@ -10,6 +10,7 @@
 //   3. Widget: a FRESH profile in its first fight, facing a charge, sees the
 //      explain call-out unasked, exactly once; the key is stamped; a second
 //      charge is silent.
+import 'end_turn_util.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emberdelve/game/controller.dart';
@@ -147,7 +148,7 @@ void main() {
     // screen speaks it with no long-press anywhere.
     await tester.tap(find.text('Roll'));
     await pumpFor(tester, 900);
-    await tester.tap(find.text('End turn'));
+    await tapEndTurn(tester);
     await pumpFor(tester, 2600);
     expect((c.sim!.enemy!['intent'] as Map)['kind'], 'charge');
     expect(find.textContaining('CHARGING 34'), findsOneWidget);
@@ -159,7 +160,7 @@ void main() {
     // Same kind declared again: silent forever.
     await tester.tap(find.text('Roll'));
     await pumpFor(tester, 900);
-    await tester.tap(find.text('End turn'));
+    await tapEndTurn(tester);
     await pumpFor(tester, 2600);
     expect((c.sim!.enemy!['intent'] as Map)['kind'], 'charge');
     expect(find.textContaining('CHARGING 34'), findsNothing);

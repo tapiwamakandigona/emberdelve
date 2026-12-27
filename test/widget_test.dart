@@ -105,7 +105,7 @@ void main() {
       MaterialApp(theme: buildEmberTheme(), home: GameRoot(c)),
     );
     c.startRun(character: 'kindler', boons: true, seed: 1);
-    await pumpFor(tester, 700);
+    await pumpFor(tester, 1600); // the skip button settles in first
 
     expect(c.phase, equals('boon'));
     expect(find.text('Choose a boon'), findsOneWidget);
@@ -175,13 +175,13 @@ void main() {
     await pumpFor(tester, 2200); // tumble + combo call-outs drain
 
     // Control present and enabled before use.
-    expect(find.textContaining('Risky reroll'), findsOneWidget);
+    expect(find.byKey(const ValueKey('risky-reroll')), findsOneWidget);
 
     // Assign die 1 (block is instant, no choreography) so it is off-limits.
     c.apply({'type': 'assign', 'die': 1, 'action': 'block'});
     await pumpFor(tester, 300);
 
-    await tester.tap(find.textContaining('Risky reroll'));
+    await tester.tap(find.byKey(const ValueKey('risky-reroll')));
     await pumpFor(tester, 300);
     expect(find.textContaining('Pick dice to reroll'), findsOneWidget);
     expect(find.text('Reroll (0)'), findsOneWidget);
@@ -244,6 +244,8 @@ void main() {
 
   testWidgets('daily delve starts the shared seeded run', (tester) async {
     final c = GameController();
+    c.meta.runsPlayed = 1;
+    c.meta.tipsSeen.addAll(ContextTips.all);
     await tester.pumpWidget(
       MaterialApp(theme: buildEmberTheme(), home: GameRoot(c)),
     );
@@ -318,6 +320,8 @@ void main() {
 
   testWidgets('character screen lists all delvers', (tester) async {
     final c = GameController();
+    c.meta.runsPlayed = 1;
+    c.meta.tipsSeen.addAll(ContextTips.all);
     await tester.pumpWidget(
       MaterialApp(theme: buildEmberTheme(), home: GameRoot(c)),
     );

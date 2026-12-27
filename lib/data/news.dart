@@ -23,10 +23,19 @@ class NewsEntryDef {
 /// The version NAME this binary ships as. Single source of truth for the
 /// news panel; MUST equal pubspec.yaml's `version:` name — pinned by
 /// test/news_test.dart so the two can never drift apart.
-const String currentAppVersion = '0.190.0';
+const String currentAppVersion = '0.201.0';
 
 /// Newest first. Backfilled to v0.13.0 — older releases predate the Post.
 const List<NewsEntryDef> newsEntries = [
+  NewsEntryDef(
+    version: '0.201.0',
+    title: 'The Eternal Descent',
+    lines: [
+      'Explore painted rooms with small details that answer your touch.',
+      'Read enemy attacks and preview your next fight before you commit.',
+      'Thanks for carrying the fire, delver.',
+    ],
+  ),
   NewsEntryDef(
     version: '0.190.0',
     title: 'The Borrowed Bell',

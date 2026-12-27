@@ -63,6 +63,30 @@ Future<void> toFight(WidgetTester tester, GameController c, int seed) async {
 const straight = 'STRAIGHT!', reroll = 'FREE REROLL NEXT TURN';
 const spent = 'ALREADY ASSIGNED';
 
+Future<void> stripCase(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.runAsync(warmSpriteSheets);
+  final c = makeController();
+  await tester.pumpWidget(
+    MaterialApp(theme: buildEmberTheme(), home: GameRoot(c)),
+  );
+  await toFight(tester, c, 6);
+  await tester.tap(button('Roll'));
+  var seen = 0;
+  for (var ms = 0; ms < 2400; ms += 40) {
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.text(straight), findsNothing);
+    expect(find.text(reroll), findsNothing);
+    if (find.textContaining('STRAIGHT · FREE REROLL NEXT TURN').evaluate().length ==
+        1) {
+      seen += 40;
+    }
+  }
+  expect(seen, greaterThan(2000));
+}
+
 Future<void> trayCase(
   WidgetTester tester, {
   required Size size,
@@ -218,6 +242,16 @@ void main() {
     '412x915': (Size(412, 915), true),
   };
   for (final entry in sizes.entries) {
+    if (entry.value.$2) {
+      // Roomy phones: the strip over the dice says it once. A call-out over
+      // the strip used to say it again.
+      testWidgets('combos are announced once, in the strip, at ${entry.key}', (
+        t,
+      ) async {
+        await stripCase(t, entry.value.$1);
+      });
+      continue;
+    }
     testWidgets('dice call-outs never stack, jump, shrink or get lost, and '
         'stay off the HP row and the sprites at ${entry.key}', (t) async {
       await trayCase(t, size: entry.value.$1, together: entry.value.$2);

@@ -13,6 +13,19 @@ const double _foeBodyHalf = 0.30;
 /// foe's dash lands on its strike mark (logical px).
 const double _foeStrikeGap = 10.0;
 
+/// How far a foe dashes, given the floor between the bodies and how far its
+/// drawn strike reaches past them. The tip lands just inside the delver. It
+/// always covers at least a third of the floor, so a long reach still charges.
+@visibleForTesting
+double foeDash({
+  required double gap,
+  required double bodyFront,
+  required double strikeFront,
+}) {
+  final past = strikeFront - bodyFront - _foeStrikeGap - 12;
+  return past <= 0 ? gap : math.max(gap / 3, gap - past);
+}
+
 extension _CombatStageBand on _CombatScreenState {
   Widget _stageSection(BuildContext context, _Hud h) {
     final enemy = h.enemy;
@@ -83,9 +96,11 @@ extension _CombatStageBand on _CombatScreenState {
     final big = enemy['boss'] == true || enemy['elite'] == true;
     // Tablets have the room, so the bodies grow with the stage.
     final page = MediaQuery.sizeOf(context);
-    final grow = page.width >= 600 && page.height >= 900 ? 1.7 : 1.0;
-    final heroH = compact ? 72.0 : 104.0 * grow;
-    final enemyH = compact ? (big ? 96.0 : 72.0) : (big ? 128.0 : 96.0) * grow;
+    final grow = page.width >= 600 && page.height >= 900
+        ? 1.7
+        : page.width >= 360 && page.height >= 740
+        ? 1.18
+        : 1.0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.xl),
       // Clip.none so sprites/badges can animate past their own boxes, but the
@@ -94,6 +109,15 @@ extension _CombatStageBand on _CombatScreenState {
       // stage and over the enemy HP bar (owner screenshot 2026-07-24).
       child: LayoutBuilder(
         builder: (context, box) {
+          // Never taller than the room: a late pool squeezes the stage, and a
+          // boss used to stand on its own HP panel.
+          double fit(double h) => box.maxHeight.isFinite
+              ? math.min(h, math.max(64.0, box.maxHeight - Space.l))
+              : h;
+          final heroH = fit(compact ? 72.0 : 104.0 * grow);
+          final enemyH = fit(
+            compact ? (big ? 96.0 : 72.0) : (big ? 128.0 : 96.0) * grow,
+          );
           // Space above the enemy sprite's top edge inside the stage (the
           // combatants row is pinned to the stage floor below). A negative
           // lift pushes the badge DOWN onto the sprite when the stage is
@@ -121,15 +145,30 @@ extension _CombatStageBand on _CombatScreenState {
           final heroW = _spriteWidth(_characterId, heroH);
           final foeW = _spriteWidth(enemyId, enemyH);
           final foeDepth = big ? 1.02 : 1.06;
+          // Bosses and elites fill their frame. They strike at arm's length,
+          // so the delver stays visible under the biggest hit in the game.
+          final foeHalf = big ? 0.50 : _foeBodyHalf;
+          final gap = math.max(
+            0.0,
+            box.maxWidth -
+                heroW * (0.5 + _foeBodyHalf) -
+                foeW * (0.5 + foeHalf * foeDepth) -
+                _foeStrikeGap,
+          );
+          // A drawn strike reaches past the body, so the foe stops that much
+          // sooner: the claw or the axe lands on the delver, not the shoulder.
           final foeReach = Motion.instance.reduced
               ? 0.0
-              : math.max(
-                  0.0,
-                  box.maxWidth -
-                      heroW * (0.5 + _foeBodyHalf) -
-                      foeW * (0.5 + _foeBodyHalf * foeDepth) -
-                      _foeStrikeGap,
+              : foeDash(
+                  gap: gap,
+                  bodyFront: foeW * foeHalf * foeDepth,
+                  strikeFront: _strikeFront(enemyId, enemyH) * foeDepth,
                 );
+          // The delver closes the same floor, stopping a weapon's length
+          // short, so the edge and the damage number meet on the foe.
+          final heroReach = Motion.instance.reduced
+              ? null
+              : math.max(0.0, gap - heroH * 0.16);
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -171,6 +210,18 @@ extension _CombatStageBand on _CombatScreenState {
                   ),
                 ),
               ),
+              Positioned.fill(
+                child: _Scenery(
+                  room: Art.stageId(
+                    depth: widget.c.mapDepth,
+                    boss: enemy['boss'] == true,
+                    deep: widget.c.inDeep,
+                  ),
+                  size: Size(box.maxWidth, box.maxHeight),
+                  shakes: _roomShake,
+                  onTouch: _touchScenery,
+                ),
+              ),
               if (_burstId > 0 && !Motion.instance.reduced)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -181,23 +232,6 @@ extension _CombatStageBand on _CombatScreenState {
                     ),
                   ),
                 ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _uiTick,
-                      builder: (context, _, _) => TweenAnimationBuilder<double>(
-                        duration: Motion.instance.reduced
-                            ? Duration.zero
-                            : const Duration(milliseconds: 280),
-                        curve: Curves.easeOutCubic,
-                        tween: Tween(end: selected == null ? 0.0 : 1.0),
-                        builder: (_, value, _) => CustomPaint(painter: _Orrery(value)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
               // Bodies in the Fight: what has been spilled so far this
               // encounter stays on the floor. C1-05: the stains are floor,
               // so they paint UNDER the combatants and their status chips
@@ -308,6 +342,7 @@ extension _CombatStageBand on _CombatScreenState {
                                 spriteHeight: heroH,
                                 spriteWidth: _spriteWidth(_characterId, heroH),
                                 lungeToward: 1,
+                                reach: heroReach,
                                 lunge: _playerLunge,
                                 knock: _playerKnock,
                                 flash: _playerFlash,
@@ -478,6 +513,14 @@ extension _CombatStageBand on _CombatScreenState {
                                             fps: _enemyLunge && !_enemyStruck
                                                 ? 14
                                                 : null,
+                                            strikes: true,
+                                            // Wind-up while it coils and for
+                                            // half the dash, then the blow.
+                                            strikeFrame: _enemySwing
+                                                ? 1
+                                                : _enemySquash || _enemyLunge
+                                                ? 0
+                                                : null,
                                             // Living idles: wisps hover off
                                             // their shadow, brutes heave,
                                             // crawlers scuttle.
@@ -520,6 +563,7 @@ extension _CombatStageBand on _CombatScreenState {
                                   lunge: _enemyLunge,
                                   knock: _enemyKnock,
                                   flash: _enemyFlash,
+                                  hurt: _enemyHurt,
                                   ember: _enemyEmber,
                                   // C4-02: a boss slain under reduced
                                   // motion drains to grey from the blow.
@@ -720,6 +764,8 @@ extension _CombatStageBand on _CombatScreenState {
                         builder: (context, _) {
                           final live = _hud(context);
                           if (live == null ||
+                              // The guided cards already say this.
+                              widget.c.tour.running ||
                               _rerollMode ||
                               MediaQuery.sizeOf(context).height < 600 ||
                               _notes.any((n) => n.lane == _NoteLane.stage) ||
@@ -935,7 +981,7 @@ extension _CombatStageBand on _CombatScreenState {
                             // On a stage too short for three wrapped lines
                             // beside the badge, the words win: the pill takes
                             // the full width instead of cutting off.
-                            right: box.maxHeight < 110
+                            right: box.maxHeight < 150
                                 ? Space.s
                                 : math.min(
                                     box.maxWidth * .46,
@@ -974,6 +1020,12 @@ extension _CombatStageBand on _CombatScreenState {
                               _FxKind.guard => GuardFlash(
                                 key: ValueKey('fx-${fx.id}'),
                                 facing: fx.onPlayer ? 1 : -1,
+                                onDone: () {
+                                  _fxUpdate(() => _fx.remove(fx));
+                                },
+                              ),
+                              _FxKind.dust => FloorDust(
+                                key: ValueKey('fx-${fx.id}'),
                                 onDone: () {
                                   _fxUpdate(() => _fx.remove(fx));
                                 },
@@ -1217,6 +1269,13 @@ extension _CombatStageBand on _CombatScreenState {
 
   /// Sprite width for [id] at [height] from the sheet's frame aspect (the
   /// SpriteView lays itself out the same way). Falls back to square.
+  /// How far the drawn strike reaches past the middle of the body, or 0.
+  double _strikeFront(String id, double height) {
+    final def = SpriteMeta.cachedOrNull?.sheet(id);
+    final front = def?.strike?.front ?? 0;
+    return def == null ? 0 : front * height * def.pixelScale / def.frameH;
+  }
+
   double _spriteWidth(String id, double height) {
     final def = SpriteMeta.cachedOrNull?.sheet(id);
     if (def == null) return height;
@@ -1333,6 +1392,49 @@ extension _CombatStageBand on _CombatScreenState {
         child: Transform.translate(offset: Offset(gripDx, 0), child: weapon),
       );
     }
+    if (heldWeapon != null) {
+      w = Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [w, heldWeapon],
+      );
+    }
+    // Hit-flash on the body and its weapon only: the shadow under them is
+    // floor, and it used to turn into a white disc.
+    final lit = AnimatedSwitcher(
+      duration: Duration(milliseconds: ember ? 160 : 60),
+      child: flash
+          ? ColorFiltered(
+              key: const ValueKey('flash'),
+              // Bright, not blank: the body keeps its shape under the hit.
+              colorFilter: const ColorFilter.mode(
+                Color(0xCCFFFFFF),
+                BlendMode.srcATop,
+              ),
+              child: w,
+            )
+          // C0-05: after one white beat the hurt body burns red, so the hit
+          // reads as pain instead of a frozen white cut-out.
+          : ember
+          ? ColorFiltered(
+              key: const ValueKey('ember'),
+              colorFilter: ColorFilter.mode(
+                EmberColors.ember.withValues(alpha: 0.62),
+                BlendMode.srcATop,
+              ),
+              child: w,
+            )
+          : hurt
+          ? ColorFiltered(
+              key: const ValueKey('hurt'),
+              colorFilter: ColorFilter.mode(
+                EmberColors.danger.withValues(alpha: 0.55),
+                BlendMode.srcATop,
+              ),
+              child: w,
+            )
+          : KeyedSubtree(key: const ValueKey('plain'), child: w),
+    );
     // Grounding: soft shadow ellipse under the feet (+ ember dissolve cloud
     // while dying). The weapon sits inside this stack so it inherits every
     // transform — squash, lunge, hit-flash, death fade — with its grip
@@ -1364,8 +1466,7 @@ extension _CombatStageBand on _CombatScreenState {
             ),
           ),
         ),
-        w,
-        if (heldWeapon != null) heldWeapon,
+        lit,
         if (dying)
           Positioned.fill(
             child: EmberBurst(
@@ -1375,47 +1476,32 @@ extension _CombatStageBand on _CombatScreenState {
           ),
       ],
     );
-    // Hit-flash: paint the sprite solid white for a beat.
-    w = AnimatedSwitcher(
-      duration: Duration(milliseconds: ember ? 160 : 60),
-      child: flash
-          ? ColorFiltered(
-              key: const ValueKey('flash'),
-              colorFilter: const ColorFilter.mode(
-                Colors.white,
-                BlendMode.srcATop,
-              ),
-              child: w,
-            )
-          // C0-05: after one white beat the hurt body burns red, so the hit
-          // reads as pain instead of a frozen white cut-out.
-          : ember
-          ? ColorFiltered(
-              key: const ValueKey('ember'),
-              colorFilter: ColorFilter.mode(
-                EmberColors.ember.withValues(alpha: 0.62),
-                BlendMode.srcATop,
-              ),
-              child: w,
-            )
-          : hurt
-          ? ColorFiltered(
-              key: const ValueKey('hurt'),
-              colorFilter: ColorFilter.mode(
-                EmberColors.danger.withValues(alpha: 0.55),
-                BlendMode.srcATop,
-              ),
-              child: w,
-            )
-          : KeyedSubtree(key: const ValueKey('plain'), child: w),
-    );
+    // The delver's death is a fall, not a fade: over backwards, one bounce.
+    if (lungeToward > 0 && dying && !Motion.instance.reduced) {
+      w = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: _CombatScreenState._pace(460),
+        curve: Curves.bounceOut,
+        child: w,
+        builder: (_, v, child) => Transform.rotate(
+          angle: -1.42 * v,
+          alignment: const Alignment(-.1, .94),
+          child: child,
+        ),
+      );
+    }
     // Death: fade out while sinking (collapse) into the ember cloud.
     w = AnimatedOpacity(
       opacity: dying && !dissolve ? 0.0 : 1.0,
       duration: _CombatScreenState._deathTime,
-      curve: Curves.easeIn,
+      // The delver lies where they fell before the dark takes them.
+      curve: lungeToward > 0
+          ? const Interval(.72, 1, curve: Curves.easeIn)
+          : Curves.easeIn,
       child: AnimatedSlide(
-        offset: dying && !dissolve ? const Offset(0, 0.35) : Offset.zero,
+        offset: dying && !dissolve
+            ? (lungeToward > 0 ? const Offset(-.12, 0) : const Offset(0, 0.35))
+            : Offset.zero,
         duration: _CombatScreenState._deathTime,
         curve: Curves.easeIn,
         child: w,

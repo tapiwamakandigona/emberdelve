@@ -75,7 +75,8 @@ class BoonScreen extends StatelessWidget {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: Space.xs),
-                          if (c.hunt != null)
+                          // A first delve teaches dice; oaths wait their turn.
+                          if (c.hunt != null && c.meta.runsPlayed > 0)
                             _OathChoice(c)
                           else
                             const Text('A blessing for this delve — or walk in unaided.',style: EmberText.bodyDim,textAlign:TextAlign.center),
@@ -130,11 +131,14 @@ class BoonScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(Space.l),
                       child: SizedBox(
                         width: double.infinity,
-                        child: EmberButton(
-                          'Skip — delve unaided',
-                          key: const ValueKey('boon-skip'),
-                          onTap: () =>
-                              c.apply({'type': 'choose_boon', 'index': 0}),
+                        child: SettleGate(
+                          child: EmberButton(
+                            'Skip — delve unaided',
+                            key: const ValueKey('boon-skip'),
+                            ghost: true,
+                            onTap: () =>
+                                c.apply({'type': 'choose_boon', 'index': 0}),
+                          ),
                         ),
                       ),
                     ),

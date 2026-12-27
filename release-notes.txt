@@ -1,0 +1,55 @@
+<en-US>
+Take the dice in hand, delver.
+
+• Every foe now winds up and strikes with its own attack drawings.
+• Drag a die onto the foe to strike, or onto yourself to block. Tapping still works.
+• The map shows the foe in each fight one step ahead. New foes are dark shapes.
+• Forging a die has its own scene: anvil, hammer, sparks. Tap to skip it.
+• Every weapon is redrawn in pixel art to match the delvers.
+
+Thank you for keeping the hearth warm.
+</en-US>
+<fr-FR>
+Prenez les dés en main.
+
+• Chaque ennemi a ses propres dessins d’attaque.
+• Faites glisser un dé sur l’ennemi pour attaquer, ou sur vous pour parer. Toucher un dé fonctionne toujours.
+• La carte montre l’ennemi des prochains combats. Les inconnus restent des ombres.
+• Forger un dé a désormais sa scène : enclume, marteau, étincelles. Touchez l’écran pour la passer.
+• Toutes les armes sont redessinées en pixel art, comme les héros.
+
+Merci d’entretenir la flamme !
+</fr-FR>
+<es-419>
+Toma los dados en tus manos.
+
+• Cada enemigo tiene sus propios dibujos de ataque.
+• Arrastra un dado hasta el enemigo para atacar, o hasta ti para bloquear. También puedes seguir tocándolos.
+• El mapa muestra el enemigo de los próximos combates. Los desconocidos aparecen como sombras.
+• Forjar un dado ahora tiene su propia escena: yunque, martillo y chispas. Toca para saltarla.
+• Todas las armas se han rediseñado en pixel art, como los héroes.
+
+¡Gracias por mantener viva la llama!
+</es-419>
+<pt-BR>
+Pegue os dados, explorador.
+
+• Cada inimigo tem seus próprios desenhos de ataque.
+• Arraste um dado até o inimigo para atacar, ou até você para bloquear. Tocar nos dados continua funcionando.
+• O mapa mostra o inimigo dos próximos combates. Os desconhecidos aparecem como sombras.
+• Forjar um dado agora tem uma cena própria: bigorna, martelo e faíscas. Toque para pular.
+• Todas as armas foram redesenhadas em pixel art, como os heróis.
+
+Obrigado por manter a chama acesa!
+</pt-BR>
+<ko-KR>
+이제 주사위를 직접 끌어 싸워 보세요.
+
+• 모든 적에게 전용 공격 그림이 생겼습니다.
+• 주사위를 적에게 끌어다 놓으면 공격, 자신에게 끌어다 놓으면 방어합니다. 기존처럼 탭해도 됩니다.
+• 지도에서 한 칸 앞 전투에 어떤 적이 기다리는지 볼 수 있습니다. 아직 만나지 못한 적은 어두운 그림자로 표시됩니다.
+• 주사위를 벼리는 전용 장면이 추가되었습니다. 탭하면 건너뜁니다.
+• 모든 무기를 영웅과 어울리는 픽셀 아트로 새로 그렸습니다.
+
+불씨를 함께 지켜 주셔서 감사합니다!
+</ko-KR>

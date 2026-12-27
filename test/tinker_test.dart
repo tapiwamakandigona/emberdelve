@@ -15,6 +15,7 @@
 //   4. Roster achievements grew with the roster: tinker_wins and
 //      six_ways_down exist and count real MetaState stats.
 //   5. Character screen lists the Tinker with its real 600-ember price.
+import 'package:emberdelve/game/tips.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emberdelve/data/achievements.dart';
@@ -126,6 +127,8 @@ void main() {
     tester,
   ) async {
     final c = GameController();
+    c.meta.runsPlayed = 1;
+    c.meta.tipsSeen.addAll(ContextTips.all);
     await tester.pumpWidget(
       MaterialApp(theme: buildEmberTheme(), home: GameRoot(c)),
     );

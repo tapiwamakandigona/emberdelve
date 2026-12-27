@@ -61,7 +61,7 @@ class _OathChoice extends StatelessWidget {
           '${relic.title}  ·  ${hunt.awake
               ? (hunt.wild ? "Wildfire" : "Awake")
               : hunt.eligible
-              ? "Relics + Wildfire"
+              ? "Optional oath"
               : "Choose goal"}  ›',
           style: EmberText.body.copyWith(color: _oathColors[relic.index]),
         ),

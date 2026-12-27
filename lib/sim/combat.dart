@@ -127,6 +127,24 @@ int easyAttackShave(int layer) => layer <= 3 ? 5 : (layer <= 6 ? 3 : 2);
 /// Easy-mode enemy HP scalar by layer: x0.68 early, x0.80 mid/late/boss.
 double easyHpScalar(int layer) => layer <= 3 ? 0.68 : 0.80;
 
+/// The Rising Curve (runs started with `curve: true`): the first two fights
+/// teach, the boss tests. A pure function of fights already won and the kind
+/// of foe; runs without the key are byte-identical to every build before it.
+/// Percentages, tuned with bin/curve.dart.
+({int attack, int hp}) curveFor(String difficulty, int won, bool boss) {
+  final easy = difficulty == 'easy';
+  if (boss) {
+    return easy
+        ? (attack: 108, hp: 112)
+        : (attack: curveBossAttack, hp: curveBossHp);
+  }
+  if (won == 0) return easy ? (attack: 60, hp: 80) : (attack: 58, hp: 76);
+  if (won == 1) return easy ? (attack: 78, hp: 90) : (attack: 76, hp: 88);
+  return (attack: 100, hp: 100);
+}
+
+const int curveBossAttack = 128, curveBossHp = 150;
+
 void combatBegin(
   Sim sim,
   String enemyId,
@@ -183,6 +201,15 @@ void combatBegin(
   // rung changes the fight (the attack ramp only steps at tier boundaries).
   final ascRung = sim.run?['ascension'] as int? ?? 0;
   if (ascRung > 0) hp = (hp * ascensionHpScalar(ascRung)).round();
+  final won = sim.run?['fights_won'] as int? ?? 0;
+  final curved = sim.run?['curve'] == true && sim.run?['deep'] == null;
+  final curve = curved
+      ? curveFor(difficulty, won, def.boss)
+      : (attack: 100, hp: 100);
+  // An elite met this early keeps a little more of its bite.
+  final early = curved && won < 2 && (elite || def.elite) ? 8 : 0;
+  int bent(int v, int pct) => (v * (pct + early) / 100).round();
+  if (curved) hp = bent(hp, curve.hp);
   if (hp < 1) hp = 1;
   int shaved(int amount) {
     final v = amount - mercy;
@@ -195,7 +222,8 @@ void combatBegin(
   // The difficulty delta stacks the same way and clamps at 1 so easy mode
   // never zeroes an intent (the shown intent still resolves exactly as shown).
   int adjusted(int base) {
-    final v = shaved(base) + (base > 0 ? ascAmount + diffAmount : 0);
+    final raw = shaved(base) + (base > 0 ? ascAmount + diffAmount : 0);
+    final v = curved ? bent(raw, curve.attack) : raw;
     return v < 1 ? 1 : v;
   }
 
@@ -226,7 +254,7 @@ void combatBegin(
         if (it.kind == 'attack_block')
           'block': (it.block + ascAmount + diffAmount) < 0
               ? 0
-              : it.block + ascAmount + diffAmount,
+              : bent(it.block + ascAmount + diffAmount, curved ? curve.attack : 100),
         // v0.47.0 response puzzles: a charge's break threshold is a puzzle
         // knob, not a damage number — it stays RAW across difficulty and
         // ascension so the answer ("deal N to interrupt") never drifts out
@@ -235,6 +263,14 @@ void combatBegin(
       },
   ];
   final pattern = scaled(def.pattern);
+  // A first fight never opens with a turn that cannot be won: a foe whose
+  // first move is pure guard starts on its next one instead.
+  if (curved && won < 2) {
+    for (var i = 0; i < pattern.length; i++) {
+      if (pattern.first['kind'] != 'block') break;
+      pattern.add(pattern.removeAt(0));
+    }
+  }
   final deepFoe = deepFoes[def.id];
   final enemy = <String, dynamic>{
     'id': def.id,

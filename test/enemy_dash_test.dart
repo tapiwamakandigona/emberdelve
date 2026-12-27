@@ -4,6 +4,7 @@
 // was a ~300 ms frozen white silhouette. After: the foe dashes to a strike
 // mark beside the delver (no dash under Reduce Motion) and the delver gets
 // one short white beat, an 8 px jolt back and a red hurt tint.
+import 'end_turn_util.dart';
 import 'package:emberdelve/ui/combat_pose.dart';
 import 'package:emberdelve/ui/fx.dart';
 import 'package:emberdelve/ui/motion.dart';
@@ -89,7 +90,7 @@ Future<_Trace> _enemyTurn(
     ..foeRestX = tester.getRect(foeBody.first).center.dx
     ..heroRestX = tester.getRect(heroBody.first).center.dx
     ..heroRestLeft = tester.getRect(heroBody.first).left;
-  await tester.tap(button('End turn'));
+  await tapEndTurn(tester);
   for (var f = 0; f < 45; f++) {
     await tester.pump(_frame);
     final shake = _shakeDx(tester);
@@ -134,7 +135,9 @@ void main() {
       // ...to a strike mark beside the delver, not mid-floor, and never
       // into the delver's body.
       final gap = t.foeX[hit] - t.heroRestX;
-      expect(gap, lessThanOrEqualTo(80), reason: 'contact gap $gap');
+      // A drawn strike reaches past the body, so the body may stop up to
+      // 35 px sooner than the mark (foeDash; strikes_and_scenery_test).
+      expect(gap, lessThanOrEqualTo(115), reason: 'contact gap $gap');
       expect(gap, greaterThanOrEqualTo(40), reason: 'contact gap $gap');
       expect(t.foeX[hit] - closest, lessThan(4), reason: 'lands at contact');
       // One short white beat (was ~300 ms), then the red hurt tint.

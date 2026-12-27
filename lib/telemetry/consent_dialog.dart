@@ -17,7 +17,17 @@ const String kPrivacyPolicyUrl =
 /// normally underneath.
 class TelemetryConsentGate extends StatefulWidget {
   final Widget child;
-  const TelemetryConsentGate({required this.child, super.key});
+
+  /// Asked only once this turns true (main.dart: a first delve has ended and
+  /// the title is up). Nothing is collected before an answer either way.
+  final Listenable? when;
+  final bool Function()? ready;
+  const TelemetryConsentGate({
+    required this.child,
+    this.when,
+    this.ready,
+    super.key,
+  });
   @override
   State<TelemetryConsentGate> createState() => _TelemetryConsentGateState();
 }
@@ -26,12 +36,23 @@ class _TelemetryConsentGateState extends State<TelemetryConsentGate> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (TelemetryService.instance.needsConsentDialog) {
-        showTelemetryConsentDialog(context);
-      }
-    });
+    widget.when?.addListener(_check);
+    _check();
+  }
+
+  bool _asked = false;
+  void _check() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || _asked || widget.ready?.call() == false) return;
+    if (TelemetryService.instance.needsConsentDialog) {
+      _asked = true;
+      showTelemetryConsentDialog(context);
+    }
+  });
+
+  @override
+  void dispose() {
+    widget.when?.removeListener(_check);
+    super.dispose();
   }
 
   @override

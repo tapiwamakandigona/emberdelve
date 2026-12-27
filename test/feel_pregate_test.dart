@@ -4,6 +4,7 @@
 // production gate: the boon RECOMMENDED default (LFP-6c), the status-vs-
 // intent separation + long-press tooltip (LFP-3), and the tap-to-fast-forward
 // resolution pacing (LFP-5, incl. its "≥40% faster to input" DoD).
+import 'end_turn_util.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emberdelve/game/controller.dart';
@@ -275,7 +276,7 @@ void main() {
         expect(rollEnabled(), isTrue);
         await tester.tap(find.text('Roll'));
         await pumpFor(tester, 900); // tumble cascade
-        await tester.tap(find.text('End turn'));
+        await tapEndTurn(tester);
         var ms = 0;
         const step = 50;
         while (ms < 8000) {

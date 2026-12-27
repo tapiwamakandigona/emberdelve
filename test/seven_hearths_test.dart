@@ -150,6 +150,7 @@ void main() {
       c.meta
         ..tutorialSeen = true
         ..tourSeenVersion = tourVersion
+        ..runsPlayed = 1
         ..tipsSeen.addAll(ContextTips.all);
       c.meta.heardTracks.addAll([for (final t in gramophoneTracks) t.key]);
       return c;

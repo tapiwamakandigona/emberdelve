@@ -18,6 +18,7 @@
 // reuse Paint objects and derive per-particle randomness from index hashes
 // (same trick as fx.dart) so nothing allocates per frame.
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'build_identity.dart';
@@ -681,7 +682,97 @@ class _WeaponPainter extends CustomPainter {
         canvas.drawCircle(Offset(x, y), 0.8 + _h(i, 6) * 1.4, _p);
       }
     }
-    // All weapons draw in grip space: +y down the hand, -y out to the tip.
+    _drawPixels(canvas, reach, size.height / _artRows, accent);
+    canvas.restore();
+  }
+
+  // -- Pixel weapon ---------------------------------------------------------
+  // The delvers are 40-pixel-tall sprites. Their weapons are drawn geometry,
+  // so each is baked once at that same pixel size and blown up with hard
+  // edges: sword and hand now share one grid. A bake is about 45x50 pixels
+  // and is reused every frame, which also replaces the per-frame paths.
+  static const double _artRows = 40;
+  static const double _bakeW = 1.8, _bakeUp = 1.4, _bakeDown = .6;
+  static const int _bakeLimit = 48;
+  static final Map<Object, ui.Image> _baked = {};
+
+  void _drawPixels(Canvas canvas, double reach, double px, Color accent) {
+    final cols = (reach * _bakeW / px).ceil();
+    final up = (reach * _bakeUp / px).ceil();
+    final rows = up + (reach * _bakeDown / px).ceil();
+    // Heat brightens the edge in eight steps instead of a new bake per frame.
+    final heat = (charge * 8).round();
+    final key = (
+      def.id,
+      identity?.path,
+      identity?.dominantTier,
+      accent.toARGB32(),
+      heat,
+      cols,
+      rows,
+    );
+    // Taken out and put back, so the oldest entry is always the least used.
+    final image =
+        _baked.remove(key) ?? _bake(reach, px, cols, rows, up, accent);
+    _baked[key] = image;
+    if (_baked.length > _bakeLimit) {
+      _baked.remove(_baked.keys.first)!.dispose();
+    }
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, cols.toDouble(), rows.toDouble()),
+      Rect.fromLTWH(-cols * px / 2, -up * px, cols * px, rows * px),
+      Paint()..filterQuality = FilterQuality.none,
+    );
+  }
+
+  ui.Image _bake(
+    double reach,
+    double px,
+    int cols,
+    int rows,
+    int up,
+    Color accent,
+  ) {
+    final recorder = ui.PictureRecorder();
+    final small = Canvas(recorder)
+      // Soft edge pixels become solid or nothing; glows keep some softness.
+      ..saveLayer(
+        Rect.fromLTWH(0, 0, cols.toDouble(), rows.toDouble()),
+        Paint()
+          ..colorFilter = const ColorFilter.matrix([
+            1, 0, 0, 0, 0, //
+            0, 1, 0, 0, 0, //
+            0, 0, 1, 0, 0, //
+            0, 0, 0, 4, -255, //
+          ]),
+      )
+      ..translate(cols / 2, up.toDouble())
+      ..scale(1 / px);
+    _shape(small, reach);
+    _buildMark(small, reach, accent);
+    small.restore();
+    final picture = recorder.endRecording();
+    final flat = picture.toImageSync(cols, rows);
+    picture.dispose();
+    // One dark pixel all round, the way the sprites are outlined.
+    final edged = ui.PictureRecorder();
+    final canvas = Canvas(edged);
+    final dark = Paint()
+      ..colorFilter = const ColorFilter.mode(Color(0xFF17100E), BlendMode.srcIn);
+    for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+      canvas.drawImage(flat, d, dark);
+    }
+    canvas.drawImage(flat, Offset.zero, Paint());
+    final outlined = edged.endRecording();
+    final image = outlined.toImageSync(cols, rows);
+    outlined.dispose();
+    flat.dispose();
+    return image;
+  }
+
+  /// All weapons draw in grip space: +y down the hand, -y out to the tip.
+  void _shape(Canvas canvas, double reach) {
     switch (def.id) {
       case 'ward_maul':
         _maul(canvas, reach);
@@ -719,8 +810,6 @@ class _WeaponPainter extends CustomPainter {
       default:
         _sword(canvas, reach);
     }
-    _buildMark(canvas, reach, accent);
-    canvas.restore();
   }
 
   /// One extra silhouette/detail per pool path. This is intentionally small:

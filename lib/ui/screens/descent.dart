@@ -6,7 +6,7 @@ part of '../screens.dart';
 /// A painted scene behind a room's heading. Fades into the page so text always
 /// sits on the quiet part. Decoded at the width it is drawn at.
 class _RoomArt extends StatelessWidget {
-  const _RoomArt(this.room, {required this.height, this.child});
+  const _RoomArt(this.room, {super.key, required this.height, this.child});
   final String room;
   final double height;
   final Widget? child;
@@ -169,22 +169,20 @@ class _DescentPanel extends StatelessWidget {
                             ),
                           ),
                         ),
-                    SizedBox(
-                      width: double.infinity,
-                      child: EmberButton(
-                        below
-                            ? tr(
-                                context,
-                                'Sink to fathom {n}',
-                                args: {'n': c.fathom + 1},
-                              )
-                            : tr(context, 'Descend'),
-                        key: const ValueKey('descend'),
-                        primary: !below,
-                        icon: Icons.south,
-                        onTap: c.descend,
+                    if (below)
+                      SizedBox(
+                        width: double.infinity,
+                        child: EmberButton(
+                          tr(
+                            context,
+                            'Sink to fathom {n}',
+                            args: {'n': c.fathom + 1},
+                          ),
+                          key: const ValueKey('descend'),
+                          icon: Icons.south,
+                          onTap: c.descend,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -194,6 +192,38 @@ class _DescentPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The win screen's one decision, pinned under the thumb on every phone. The
+/// offer ends with this screen, so walking away from it takes two taps.
+class _DescendOrDelve extends StatelessWidget {
+  const _DescendOrDelve(this.c);
+  final GameController c;
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      EmberButton(
+        tr(context, 'Descend'),
+        key: const ValueKey('descend'),
+        primary: true,
+        icon: Icons.south,
+        onTap: c.descend,
+      ),
+      const SizedBox(height: Space.s),
+      ConfirmTap(
+        onConfirmed: c.delveAgain,
+        builder: (context, armed, tap) => EmberButton(
+          armed ? 'Leave the Descent? Tap again' : 'Delve again',
+          key: const ValueKey('delve-again'),
+          ghost: !armed,
+          dense: true,
+          onTap: tap,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Title entry. Locked players see nothing: a door they cannot open yet would

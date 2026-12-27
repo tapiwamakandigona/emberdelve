@@ -34,6 +34,62 @@ class _RestScreenState extends State<RestScreen> {
     );
   }
 
+  bool _resting = false;
+
+  /// The dice on the anvil while the hammer falls; null the rest of the time.
+  ({Widget before, Widget after, VoidCallback done})? _anvil;
+
+  void _strike(Widget before, Widget after, VoidCallback done) {
+    if (_anvil != null || _resting) return;
+    if (Motion.instance.reduced) {
+      AudioService.instance?.playSfx('forge');
+      return done();
+    }
+    setState(() => _anvil = (before: before, after: after, done: done));
+  }
+
+  void _forge(Map? run, String id, int index, String into) => _strike(
+    DieChip(id, run: run, skin: c.activeRunSkin),
+    DieChip(into, skin: c.activeRunSkin, selected: true),
+    () => c.apply({'type': 'forge', 'die': index, 'into': into}),
+  );
+
+  Future<void> _temper() async {
+    final pick = await showTemperSheet(context, c);
+    if (pick == null || !mounted) return;
+    final run = c.state!['run'] as Map?;
+    final id =
+        ((c.state!['player'] as Map)['dice'] as List)[pick.die - 1] as String;
+    _strike(
+      DieChip(id, run: run, skin: c.activeRunSkin),
+      DieChip(
+        id,
+        run: run,
+        skin: c.activeRunSkin,
+        value: pick.face,
+        selected: true,
+      ),
+      () => c.apply({
+        'type': 'temper_face',
+        'die': pick.die,
+        'face': pick.face,
+        'rune': pick.rune,
+      }),
+    );
+  }
+
+  /// Resting is a moment: the fire takes, the room warms, then the wound is
+  /// closed. Half a second, skipped under Reduce Motion.
+  Future<void> _sit(GameController c, {required bool heal}) async {
+    if (heal && !Motion.instance.reduced) {
+      setState(() => _resting = true);
+      AudioService.instance?.playSfx('ember_gain', volume: .6);
+      await Future<void>.delayed(const Duration(milliseconds: 520));
+      if (!mounted) return;
+    }
+    c.apply({'type': 'rest'});
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = c.state!['player'] as Map;
@@ -67,6 +123,31 @@ class _RestScreenState extends State<RestScreen> {
       children: [
         _RoomBackdrop(c.inDeep ? 'deep' : 'rest'),
         const EmberDrift(count: 16, opacity: 0.6),
+        if (_resting)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: const ValueKey('rest-flare'),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOut,
+                builder: (_, v, _) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(.4, -.55),
+                      radius: .5 + v,
+                      colors: [
+                        const Color(0xFFFFB257).withValues(
+                          alpha: .55 * math.sin(v * math.pi * .85),
+                        ),
+                        const Color(0x00FF7A1E),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Column(
           children: [
             _TopBar(c),
@@ -90,6 +171,18 @@ class _RestScreenState extends State<RestScreen> {
             ),
           ],
         ),
+        if (_anvil case final a?)
+          Positioned.fill(
+            child: AnvilMoment(
+              before: a.before,
+              after: a.after,
+              onDone: () {
+                a.done();
+                // Refused (it never should be): give the room back.
+                if (mounted && c.phase == 'rest') setState(() => _anvil = null);
+              },
+            ),
+          ),
         if (c.tipDirector.active != null)
           _ContextTip(
             id: c.tipDirector.active!,
@@ -179,7 +272,7 @@ class _RestScreenState extends State<RestScreen> {
                     '($hp\u00A0to\u00A0${hp + heal})',
           primary: !fullHp,
           icon: fullHp ? Icons.arrow_forward : Icons.local_fire_department,
-          onTap: () => c.apply({'type': 'rest'}),
+          onTap: _resting ? null : () => _sit(c, heal: !fullHp),
         ),
       ),
     );
@@ -196,7 +289,7 @@ class _RestScreenState extends State<RestScreen> {
                 'Temper a face',
                 key: const ValueKey('rest-temper'),
                 icon: Icons.auto_awesome,
-                onTap: () => showTemperSheet(context, c),
+                onTap: _temper,
               ),
             ),
           )
@@ -273,8 +366,7 @@ class _RestScreenState extends State<RestScreen> {
               EmberButton(
                 'Forge',
                 dense: true,
-                onTap: () =>
-                    c.apply({'type': 'forge', 'die': index, 'into': into}),
+                onTap: () => _forge(run, id, index, into),
               ),
             ],
           ),

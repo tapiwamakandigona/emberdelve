@@ -55,10 +55,11 @@ void main() {
     await pumpFor(tester, 400);
     expect(c.tour.active, TourBeats.roll);
 
-    // Before the roll there is no END TURN on screen (design); the first
-    // stray-tap window opens on the pick beat.
-    expect(find.text('End turn'), findsNothing);
+    // END TURN keeps its place before the roll, but it is dead there.
     final turn0 = turnOf(c);
+    await tester.tap(find.text('End turn'), warnIfMissed: false);
+    await pumpFor(tester, 300);
+    expect(turnOf(c), turn0);
 
     // The spotlit ROLL is live: the beat advances by doing.
     await tester.tap(find.text('Roll'), warnIfMissed: false);

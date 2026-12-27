@@ -12,16 +12,16 @@ const deepCatalog = <String, Map<String, String>>{
     'Descend': 'Descendre',
     'Sink to fathom {n}': 'Sombrer à la profondeur {n}',
     'The floor is hollow': 'Le sol sonne creux',
-    'What do you do with the light?': 'Que fais-tu de la lumière ?',
+    'What do you do with the light?': 'Que faites-vous de la lumière ?',
     'Fathom {n} is behind you. Choose how this one ends.':
-        'La profondeur {n} est derrière toi. Choisis comment elle finit.',
+        'La profondeur {n} est derrière vous. Choisissez la fin de cette descente.',
     'Your win is banked. Below is a drowned city where dice you leave unspent come back stronger. Same dice, full health, nothing to lose.':
-        'Ta victoire est acquise. En dessous, une cité noyée où les dés gardés reviennent plus forts. Mêmes dés, vie pleine, rien à perdre.',
+        'Votre victoire est acquise. En dessous, une cité noyée où les dés gardés reviennent plus forts. Mêmes dés, vie pleine, rien à perdre.',
     'Down here a die can wait. Keep up to two each turn: they hold their face and gain +3 Echo, twice at most. Some foes feed on what you keep.':
-        'Ici, un dé peut attendre. Gardes-en deux par tour : ils gardent leur face et gagnent +3 Écho, deux fois au plus. Certains ennemis s’en nourrissent.',
+        'Ici, un dé peut attendre. Gardez-en jusqu’à deux par tour : ils gardent leur face et gagnent +3 Écho, deux fois au plus. Certains ennemis s’en nourrissent.',
     'WHO GOES DOWN': 'QUI DESCEND',
     'SEEN BELOW': 'VU EN BAS',
-    'Nothing yet. It has seen you.': 'Rien encore. Elle, elle t’a vu.',
+    'Nothing yet. It has seen you.': 'Rien encore. Elle, elle vous a vu.',
     'FATHOM': 'PROFONDEUR',
     'DESCENTS': 'DESCENTES',
     'MEMORIES': 'SOUVENIRS',
@@ -35,14 +35,14 @@ const deepCatalog = <String, Map<String, String>>{
     'The Last Roll': 'Le dernier lancer',
     'Carry the light up': 'Remonter la lumière',
     'Leave it burning': 'La laisser brûler',
-    'Tell it your name': 'Lui dire ton nom',
+    'Tell it your name': 'Lui dire votre nom',
     'Deepest yet: {n} floors under the kiln.':
         'Record : {n} étages sous le four.',
     'HOW IT ENDED': 'COMMENT ÇA A FINI',
     'SHELL · HITS UNDER {n} HALVED': 'CARAPACE · COUPS < {n} : MOITIÉ',
     'SWARM · NO HIT OVER {n}': 'ESSAIM · COUP MAX {n}',
-    'HUNGRY · +{n} HIT PER KEPT DIE': 'AFFAMÉ · +{n} PAR DÉ GARDÉ',
-    'MIRROR · BEST HIT BECOMES GUARD': 'MIROIR · TON MEILLEUR COUP LE PROTÈGE',
+    'HUNGRY · +{n} HIT PER KEPT DIE': 'AFFAMÉ · COUP +{n} PAR DÉ GARDÉ',
+    'MIRROR · BEST HIT BECOMES GUARD': 'MIROIR · VOTRE MEILLEUR COUP LE PROTÈGE',
     'DEBT · FIRST DIE −{n}': 'DETTE · PREMIER DÉ −{n}',
     'SCALES · HIT {a} BLOCK {b} · EVEN {e}/{n}':
         'BALANCE · COUP {a} PARADE {b} · ÉGAL {e}/{n}',
@@ -54,6 +54,52 @@ const deepCatalog = <String, Map<String, String>>{
     'HIT': 'COUP',
     'Guard {a} → {b} • gone when their turn starts':
         'Garde {a} → {b} • perdue au début de son tour',
+    '1 die unused · tap again':
+        '1 dé inutilisé · touchez encore',
+    '{n} dice unused · tap again':
+        '{n} dés inutilisés · touchez encore',
+    'STRAIGHT · FREE REROLL NEXT TURN':
+        'SUITE · RELANCE GRATUITE AU PROCHAIN TOUR',
+    'FREE REROLL NEXT TURN':
+        'RELANCE GRATUITE AU PROCHAIN TOUR',
+    'Reroll · FREE':
+        'Relance · GRATUITE',
+    'Reroll · −1':
+        'Relance · −1',
+    'ATTACK ONLY':
+        'ATTAQUE SEULEMENT',
+    'BLOCK ONLY':
+        'PARADE SEULEMENT',
+    'Leave the delve?':
+        'Quitter la descente ?',
+    'It is saved. Open the game again and you stand right here.':
+        'La partie est sauvegardée. Elle reprendra exactement ici.',
+    'Close game':
+        'Fermer le jeu',
+    'Keep delving':
+        'Continuer',
+    '“A pleasure. Mind the stairs.”':
+        '« Un plaisir. Attention aux marches. »',
+    '“Looking is free. Touching is not.”':
+        '« Regarder est gratuit. Toucher, non. »',
+    '“Your gold is no use further down.”':
+        '« Plus bas, votre or ne sert à rien. »',
+    'THE KILN':
+        'LE FOUR',
+    'THE ASH ROAD':
+        'LA ROUTE DE CENDRE',
+    'THE SEAM':
+        'LA VEINE',
+    'CROWN HALL':
+        'SALLE DE LA COURONNE',
+    'THE DROWNED CITY':
+        'LA CITÉ NOYÉE',
+    'THE LAST DOOR':
+        'LA DERNIÈRE PORTE',
+    'New foe':
+        'Ennemi inconnu',
+    'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK and BLOCK show a preview before you spend it. Choose one: that die is used for this turn. When you are ready, END TURN lets the enemy make the move shown above its head.':
+        'Lancez, puis touchez un dé ou faites-le glisser sur l’ennemi ou sur vous. ATTAQUE et PARADE affichent un aperçu avant de l’utiliser. Choisissez une action : ce dé est alors utilisé pour ce tour. Quand vous êtes prêt, FIN DU TOUR laisse l’ennemi exécuter le coup annoncé au-dessus de sa tête.',
   },
   'es': {
     'Keep {n}': 'Guardar {n}',
@@ -93,7 +139,7 @@ const deepCatalog = <String, Map<String, String>>{
     'HOW IT ENDED': 'CÓMO TERMINÓ',
     'SHELL · HITS UNDER {n} HALVED': 'CORAZA · GOLPES < {n}: MITAD',
     'SWARM · NO HIT OVER {n}': 'ENJAMBRE · GOLPE MÁX. {n}',
-    'HUNGRY · +{n} HIT PER KEPT DIE': 'HAMBRE · +{n} POR DADO GUARDADO',
+    'HUNGRY · +{n} HIT PER KEPT DIE': 'HAMBRE · GOLPE +{n} POR DADO GUARDADO',
     'MIRROR · BEST HIT BECOMES GUARD': 'ESPEJO · TU MEJOR GOLPE LO PROTEGE',
     'DEBT · FIRST DIE −{n}': 'DEUDA · PRIMER DADO −{n}',
     'SCALES · HIT {a} BLOCK {b} · EVEN {e}/{n}':
@@ -106,6 +152,52 @@ const deepCatalog = <String, Map<String, String>>{
     'HIT': 'GOLPE',
     'Guard {a} → {b} • gone when their turn starts':
         'Guardia {a} → {b} • se va al empezar su turno',
+    '1 die unused · tap again':
+        '1 dado sin usar · toca otra vez',
+    '{n} dice unused · tap again':
+        '{n} dados sin usar · toca otra vez',
+    'STRAIGHT · FREE REROLL NEXT TURN':
+        'ESCALERA · REPETICIÓN GRATIS EL PRÓXIMO TURNO',
+    'FREE REROLL NEXT TURN':
+        'REPETICIÓN GRATIS EL PRÓXIMO TURNO',
+    'Reroll · FREE':
+        'Repetir · GRATIS',
+    'Reroll · −1':
+        'Repetir · −1',
+    'ATTACK ONLY':
+        'SOLO ATAQUE',
+    'BLOCK ONLY':
+        'SOLO BLOQUEO',
+    'Leave the delve?':
+        '¿Salir del descenso?',
+    'It is saved. Open the game again and you stand right here.':
+        'La partida está guardada. Al volver, seguirá justo aquí.',
+    'Close game':
+        'Cerrar el juego',
+    'Keep delving':
+        'Seguir bajando',
+    '“A pleasure. Mind the stairs.”':
+        '«Un placer. Cuidado con los escalones.»',
+    '“Looking is free. Touching is not.”':
+        '«Mirar es gratis. Tocar, no.»',
+    '“Your gold is no use further down.”':
+        '«Más abajo, tu oro no sirve de nada.»',
+    'THE KILN':
+        'EL HORNO',
+    'THE ASH ROAD':
+        'EL CAMINO DE CENIZA',
+    'THE SEAM':
+        'LA VETA',
+    'CROWN HALL':
+        'SALÓN DE LA CORONA',
+    'THE DROWNED CITY':
+        'LA CIUDAD AHOGADA',
+    'THE LAST DOOR':
+        'LA ÚLTIMA PUERTA',
+    'New foe':
+        'Enemigo nuevo',
+    'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK and BLOCK show a preview before you spend it. Choose one: that die is used for this turn. When you are ready, END TURN lets the enemy make the move shown above its head.':
+        'Tira y toca un dado, o arrástralo hasta el enemigo o hasta ti. ATACAR y BLOQUEAR muestran una vista previa antes de usarlo. Elige una acción: ese dado queda usado durante este turno. Cuando estés listo, FIN DEL TURNO permite al enemigo realizar la acción que aparece sobre su cabeza.',
   },
   'pt': {
     'Keep {n}': 'Guardar {n}',
@@ -118,7 +210,7 @@ const deepCatalog = <String, Map<String, String>>{
     'The floor is hollow': 'O chão soa oco',
     'What do you do with the light?': 'O que você faz com a luz?',
     'Fathom {n} is behind you. Choose how this one ends.':
-        'A profundidade {n} ficou para trás. Escolha como ela termina.',
+        'A profundidade {n} ficou para trás. Escolha como esta descida termina.',
     'Your win is banked. Below is a drowned city where dice you leave unspent come back stronger. Same dice, full health, nothing to lose.':
         'Sua vitória já conta. Abaixo há uma cidade afogada onde os dados guardados voltam mais fortes. Os mesmos dados, vida cheia, nada a perder.',
     'Down here a die can wait. Keep up to two each turn: they hold their face and gain +3 Echo, twice at most. Some foes feed on what you keep.':
@@ -145,7 +237,7 @@ const deepCatalog = <String, Map<String, String>>{
     'HOW IT ENDED': 'COMO TERMINOU',
     'SHELL · HITS UNDER {n} HALVED': 'CASCO · GOLPES < {n}: METADE',
     'SWARM · NO HIT OVER {n}': 'ENXAME · GOLPE MÁX. {n}',
-    'HUNGRY · +{n} HIT PER KEPT DIE': 'FOME · +{n} POR DADO GUARDADO',
+    'HUNGRY · +{n} HIT PER KEPT DIE': 'FOME · GOLPE +{n} POR DADO GUARDADO',
     'MIRROR · BEST HIT BECOMES GUARD': 'ESPELHO · SEU MELHOR GOLPE O PROTEGE',
     'DEBT · FIRST DIE −{n}': 'DÍVIDA · PRIMEIRO DADO −{n}',
     'SCALES · HIT {a} BLOCK {b} · EVEN {e}/{n}':
@@ -158,23 +250,69 @@ const deepCatalog = <String, Map<String, String>>{
     'HIT': 'GOLPE',
     'Guard {a} → {b} • gone when their turn starts':
         'Guarda {a} → {b} • some quando o turno dele começa',
+    '1 die unused · tap again':
+        '1 dado sem usar · toque de novo',
+    '{n} dice unused · tap again':
+        '{n} dados sem usar · toque de novo',
+    'STRAIGHT · FREE REROLL NEXT TURN':
+        'SEQUÊNCIA · RERROLAGEM GRÁTIS NO PRÓXIMO TURNO',
+    'FREE REROLL NEXT TURN':
+        'RERROLAGEM GRÁTIS NO PRÓXIMO TURNO',
+    'Reroll · FREE':
+        'Rerrolar · GRÁTIS',
+    'Reroll · −1':
+        'Rerrolar · −1',
+    'ATTACK ONLY':
+        'SÓ ATAQUE',
+    'BLOCK ONLY':
+        'SÓ BLOQUEIO',
+    'Leave the delve?':
+        'Sair da descida?',
+    'It is saved. Open the game again and you stand right here.':
+        'A partida está salva. Ao voltar, ela continua bem aqui.',
+    'Close game':
+        'Fechar o jogo',
+    'Keep delving':
+        'Continuar descendo',
+    '“A pleasure. Mind the stairs.”':
+        '“Um prazer. Cuidado com os degraus.”',
+    '“Looking is free. Touching is not.”':
+        '“Olhar é de graça. Tocar, não.”',
+    '“Your gold is no use further down.”':
+        '“Lá embaixo, seu ouro não serve para nada.”',
+    'THE KILN':
+        'O FORNO',
+    'THE ASH ROAD':
+        'A ESTRADA DE CINZAS',
+    'THE SEAM':
+        'O VEIO',
+    'CROWN HALL':
+        'SALÃO DA COROA',
+    'THE DROWNED CITY':
+        'A CIDADE AFOGADA',
+    'THE LAST DOOR':
+        'A ÚLTIMA PORTA',
+    'New foe':
+        'Inimigo novo',
+    'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK and BLOCK show a preview before you spend it. Choose one: that die is used for this turn. When you are ready, END TURN lets the enemy make the move shown above its head.':
+        'Role e toque em um dado, ou arraste-o até o inimigo ou até você. ATACAR e BLOQUEAR mostram uma prévia antes de usá-lo. Escolha uma ação: esse dado fica usado neste turno. Quando estiver pronto, FIM DO TURNO deixa o inimigo realizar a ação mostrada acima da cabeça dele.',
   },
   'ko': {
-    'Keep {n}': '보관 {n}',
+    'Keep {n}': '{n}개 보관',
     'Kept for next turn': '다음 턴까지 보관',
     'The Eternal Descent': '영원한 하강',
     'A city under the last door': '마지막 문 아래의 도시',
     'Deepest fathom {n}': '최고 심도 {n}',
     'Descend': '내려가기',
     'Sink to fathom {n}': '심도 {n}로 내려가기',
-    'The floor is hollow': '바닥이 비어 있다',
+    'The floor is hollow': '바닥 속이 비어 있다',
     'What do you do with the light?': '이 빛을 어떻게 할까?',
     'Fathom {n} is behind you. Choose how this one ends.':
         '심도 {n}을 지나왔다. 결말을 선택하자.',
     'Your win is banked. Below is a drowned city where dice you leave unspent come back stronger. Same dice, full health, nothing to lose.':
         '승리는 이미 기록되었다. 아래에는 보관한 주사위가 더 강해져 돌아오는 물에 잠긴 도시가 있다. 같은 주사위, 가득 찬 체력, 잃을 것은 없다.',
     'Down here a die can wait. Keep up to two each turn: they hold their face and gain +3 Echo, twice at most. Some foes feed on what you keep.':
-        '이곳에서는 주사위가 기다릴 수 있다. 턴마다 두 개까지 보관하면 눈을 유지하고 메아리 +3을 얻는다. 최대 두 번. 보관한 주사위를 노리는 적도 있다.',
+        '이곳에서는 주사위가 기다릴 수 있다. 턴마다 두 개까지 보관하면 눈을 유지하고 메아리 +3을 얻는다. 최대 두 번. 보관한 주사위로 힘을 얻는 적도 있다.',
     'WHO GOES DOWN': '내려갈 사람',
     'SEEN BELOW': '아래에서 본 것',
     'Nothing yet. It has seen you.': '아직 없다. 그쪽은 이미 당신을 보았다.',
@@ -185,8 +323,8 @@ const deepCatalog = <String, Map<String, String>>{
     'Something listens for a die that rings.': '무언가가 울리는 주사위를 기다린다.',
     'Not found yet.': '아직 찾지 못했다.',
     'An ending': '어떤 결말',
-    'Carried Up': '위로 가져가다',
-    'Left Burning': '타오르게 두다',
+    'Carried Up': '위로 옮긴 빛',
+    'Left Burning': '타오르게 둔 빛',
     'The Last Roll': '마지막 굴림',
     'Carry the light up': '빛을 위로 가져간다',
     'Leave it burning': '타오르게 둔다',
@@ -202,10 +340,56 @@ const deepCatalog = <String, Map<String, String>>{
         '저울 · 공격 {a} 방어 {b} · 균형 {e}/{n}',
     'GUARD {n} FADES THIS TURN': '방어 {n}, 이번 턴만',
     'NEXT: {act} · {verb} {n}': '다음: {act} · {verb} {n}',
-    'CHARGE': '돌진',
+    'CHARGE': '힘 모으기',
     'BLOCK': '방어',
     'RIPOSTE': '반격',
     'HIT': '타격',
     'Guard {a} → {b} • gone when their turn starts': '방어 {a} → {b} • 적 턴 시작 시 사라짐',
+    '1 die unused · tap again':
+        '남은 주사위 1개 · 다시 탭',
+    '{n} dice unused · tap again':
+        '남은 주사위 {n}개 · 다시 탭',
+    'STRAIGHT · FREE REROLL NEXT TURN':
+        '스트레이트 · 다음 턴 무료 재굴림',
+    'FREE REROLL NEXT TURN':
+        '다음 턴 무료 재굴림',
+    'Reroll · FREE':
+        '다시 굴리기 · 무료',
+    'Reroll · −1':
+        '다시 굴리기 · −1',
+    'ATTACK ONLY':
+        '공격 전용',
+    'BLOCK ONLY':
+        '방어 전용',
+    'Leave the delve?':
+        '탐험을 떠날까요?',
+    'It is saved. Open the game again and you stand right here.':
+        '저장되었습니다. 게임을 다시 열면 바로 여기서 이어집니다.',
+    'Close game':
+        '게임 종료',
+    'Keep delving':
+        '계속 탐험',
+    '“A pleasure. Mind the stairs.”':
+        '“고맙소. 계단 조심하시오.”',
+    '“Looking is free. Touching is not.”':
+        '“구경은 공짜요. 만지는 건 아니고.”',
+    '“Your gold is no use further down.”':
+        '“더 내려가면 금화는 쓸모가 없소.”',
+    'THE KILN':
+        '가마',
+    'THE ASH ROAD':
+        '잿길',
+    'THE SEAM':
+        '광맥',
+    'CROWN HALL':
+        '왕관의 전당',
+    'THE DROWNED CITY':
+        '가라앉은 도시',
+    'THE LAST DOOR':
+        '마지막 문',
+    'New foe':
+        '새로운 적',
+    'Roll, then tap a die, or drag it onto the foe or yourself. ATTACK and BLOCK show a preview before you spend it. Choose one: that die is used for this turn. When you are ready, END TURN lets the enemy make the move shown above its head.':
+        '주사위를 굴린 뒤 하나를 탭하거나, 적 또는 자신에게 끌어다 놓으세요. 공격과 방어 버튼에 사용 전 미리보기가 표시됩니다. 하나를 고르면 해당 주사위는 이번 턴에 소모됩니다. 준비되면 턴 종료를 눌러 적의 예고된 행동을 받아내세요.',
   },
 };
