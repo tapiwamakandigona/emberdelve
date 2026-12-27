@@ -71,9 +71,9 @@ class TitleScreen extends StatelessWidget {
                             // Keep the full returning title in view even
                             // with a longer weekly rule. Trim outer whitespace,
                             // not text size or touch targets (0.186.0).
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                               horizontal: Space.xl,
-                              vertical: Space.m,
+                              vertical: box.maxHeight < 840 ? Space.xs : Space.m,
                             ),
                             child: Column(
                               children: [

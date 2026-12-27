@@ -12,3 +12,5 @@ not proven by that change. Preserve old app data and previous bundles until migr
 No production promotion is authorized by a successful CI build alone. Compare Play device coverage
 with the active release and retain earlier bundles for devices the candidate cannot serve.
 Physical-phone performance, sound and upgrade/save continuity still require testing.
+
+Keep the returning title within the small-phone scroll budget. Validation is rerun by the signed internal-candidate workflow.
