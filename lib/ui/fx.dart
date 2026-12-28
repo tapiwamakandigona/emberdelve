@@ -1280,7 +1280,7 @@ class HelpPill extends StatefulWidget {
 
   /// Comfortably over the 12 sp floor; wraps instead of shrinking.
   static const double fontSize = 13;
-  static const int maxLines = 3;
+  static const int maxLines = 4;
 
   @override
   State<HelpPill> createState() => _HelpPillState();
