@@ -17,6 +17,7 @@ adb logcat -d -b crash > "$RUNNER_TEMP/private-crash.log"
 if grep -Eq 'FATAL EXCEPTION|Fatal signal' "$RUNNER_TEMP/private-crash.log"; then
   exit 1
 fi
+adb exec-out screencap -p > deliverables/android-startup.png
 python3 - <<'PY'
 import json
 from pathlib import Path

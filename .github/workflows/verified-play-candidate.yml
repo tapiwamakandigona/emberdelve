@@ -89,6 +89,7 @@ jobs:
             deliverables/*.aab
             deliverables/*.sha256
             deliverables/*.validation.json
+            deliverables/android-startup.png
           if-no-files-found: error
           retention-days: 14
       - name: Encrypt failed-build diagnostics without exposing source
