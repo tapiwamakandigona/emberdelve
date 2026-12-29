@@ -1,0 +1,79 @@
+name: Private source - signed Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: signed-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  android:
+    if: startsWith(github.ref, 'refs/heads/build/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      EXPECTED_CERT_SHA256: 031acb42566a51d5b59ffd5deb173f1b0e817a9edff1bb6979f68564d44b7a0d
+      EXPECTED_PACKAGE: com.tsorostudios.emberdelve
+      EXPECTED_ABIS: armeabi-v7a,arm64-v8a,x86_64
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public tree and payload boundaries before loading secrets
+        run: |
+          python3 ci/check_public_tree.py
+          python3 -m unittest discover -s ci -p 'test_*.py' -v
+          test -s build.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.9"
+          channel: stable
+          cache: false
+      - name: Install public Android build tools
+        run: |
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;36.1.0' 'ndk;27.0.12077973'
+          curl --retry 3 -fsSL https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$RUNNER_TEMP/bundletool.jar"
+      - name: Build privately and verify the permanent upload certificate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BUNDLETOOL: ${{ runner.temp }}/bundletool.jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! bash ci/build-private.sh > "$RUNNER_TEMP/private-build.log" 2>&1; then
+            stage="$(cat "$RUNNER_TEMP/emberdelve-stage" 2>/dev/null || echo initialization)"
+            # Keep output closed even if a child accidentally corrupts the stage file.
+            case "$stage" in
+              "restore existing signing secrets"|"check existing upload key certificate"|"verify and decrypt build payload"|"restore Flutter dependencies"|"Flutter analysis and tests"|"configure existing release signing"|"build signed Android App Bundle"|"validate signed AAB identity and compatibility"|"build universal APK and verify upload certificate"|"publish allowlisted signed deliverables") ;;
+              *) stage="initialization";;
+            esac
+            echo "::error::Private build failed at: $stage. Raw logs are deliberately not published; reproduce privately."
+            exit 1
+          fi
+          echo "PASS: tests, signed APK/AAB, identity, SDK, ABIs, Billing and 16 KB alignment."
+      - name: Upload only verified signed deliverables
+        uses: actions/upload-artifact@v4
+        with:
+          name: emberdelve-signed-android
+          path: |
+            deliverables/*.apk
+            deliverables/*.aab
+            deliverables/*.sha256
+            deliverables/*.validation.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Always remove private inputs and logs
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/private-build.log" "$RUNNER_TEMP/emberdelve-stage"
+          rm -rf "$RUNNER_TEMP"/emberdelve.*
