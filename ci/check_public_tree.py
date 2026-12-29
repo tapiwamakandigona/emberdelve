@@ -8,6 +8,7 @@ FIXED = {
     ".github/workflows/verified-play-candidate.yml", ".gitignore", "README.md", "build.json",
     "ci/upload-cert.pem", "ci/build-private.sh", "ci/payload.py", "ci/test_payload.py",
     "ci/check_public_tree.py", "ci/release_validate.py", "ci/smoke-private.sh", "ci/transfer-cert.pem",
+    "payload/test-records.zip.cms",
 }
 
 

@@ -34,8 +34,12 @@ openssl pkcs12 -in "$SECURE/upload.p12" -passin file:"$SECURE/store-pass" \
   -nocerts -nodes -out "$SECURE/upload-private.pem"
 openssl cms -decrypt -binary -inform DER -in "$SECURE/source.cms" \
   -recip ci/upload-cert.pem -inkey "$SECURE/upload-private.pem" -out "$SECURE/source.zip"
+openssl cms -decrypt -binary -inform DER -in payload/test-records.zip.cms \
+  -recip ci/upload-cert.pem -inkey "$SECURE/upload-private.pem" -out "$SECURE/test-records.zip"
 rm -f "$SECURE/upload-private.pem" "$SECURE/upload.p12" "$SECURE/source.cms"
 python3 ci/payload.py extract "$SECURE/source.zip" "$SECURE/source"
+# Art records that two tests read; the main payload does not carry tool/art.
+unzip -q "$SECURE/test-records.zip" -d "$SECURE/source"
 export EXPECTED_CODE="$(python3 -c 'import json; print(json.load(open("build.json"))["version_code"])')"
 export EXPECTED_VERSION="$(python3 -c 'import json; print(json.load(open("build.json"))["version"])')"
 export SOURCE_COMMIT="$(python3 -c 'import json; print(json.load(open("build.json"))["source_commit"])')"
