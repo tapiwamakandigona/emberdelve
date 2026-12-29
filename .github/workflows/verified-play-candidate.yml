@@ -91,6 +91,22 @@ jobs:
             deliverables/*.validation.json
           if-no-files-found: error
           retention-days: 14
+      - name: Encrypt failed-build diagnostics without exposing source
+        if: failure()
+        run: |
+          mkdir -p diagnostics
+          if [ -s "$RUNNER_TEMP/private-build.log" ]; then
+            openssl cms -encrypt -binary -aes-256-cbc -in "$RUNNER_TEMP/private-build.log" \
+              -outform DER -out diagnostics/private-build.log.cms ci/transfer-cert.pem
+          fi
+      - name: Save only encrypted failed-build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emberdelve-private-diagnostics
+          path: diagnostics/*.cms
+          if-no-files-found: warn
+          retention-days: 14
       - name: Always remove private inputs and logs
         if: always()
         run: |
