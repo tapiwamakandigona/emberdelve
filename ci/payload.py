@@ -22,7 +22,7 @@ REQUIRED = {"pubspec.yaml", "pubspec.lock", "lib/main.dart",
 
 def source_path(path):
     p = PurePosixPath(path)
-    if p.is_absolute() or ".." in p.parts or "\\" in path:
+    if p.is_absolute() or ".." in p.parts or "\\" in path or path != p.as_posix():
         return False
     if p.suffix.lower() in {".keystore", ".jks", ".p12", ".pem", ".key"}:
         return False

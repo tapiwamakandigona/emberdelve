@@ -37,6 +37,10 @@ sdk = manifest.find('uses-sdk')
 assert int(sdk.get(ns+'minSdkVersion')) <= 24, 'Minimum SDK exceeds Android 7'
 assert int(sdk.get(ns+'targetSdkVersion')) >= 36
 assert manifest.find('application').get(ns+'debuggable', 'false') != 'true'
+billing = [x.get(ns+'value') for x in manifest.find('application').findall('meta-data')
+           if x.get(ns+'name') == 'com.google.android.play.billingclient.version']
+assert len(billing) == 1 and re.fullmatch(r'\d+\.\d+\.\d+', billing[0]), 'Missing Billing version'
+assert int(billing[0].split('.')[0]) >= 8, 'Google Play Billing Library 8+ required'
 features = [dict(x.attrib) for x in manifest.findall('uses-feature')]
 for feature in manifest.findall('uses-feature'):
     if 'vulkan' in feature.get(ns+'name', '').lower():
@@ -72,6 +76,7 @@ report = dict(bundle=path.name, package=manifest.get('package'),
               abis=abis, upload_sha256=fingerprint, required_features=features,
               native_16kb_alignments=alignments, signature_verified=True,
               bundletool_validated=True,
+              play_billing_version=billing[0],
               physical_devices_tested=False, play_catalogue_comparison_pending=True)
 path.with_suffix('.validation.json').write_text(json.dumps(report, indent=2)+'\n')
 path.with_suffix('.manifest.xml').write_text(xml)

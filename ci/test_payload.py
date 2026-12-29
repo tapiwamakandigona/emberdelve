@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -62,7 +63,8 @@ class PayloadBoundaryTests(unittest.TestCase):
     def test_private_and_unsafe_paths_rejected(self):
         for i, name in enumerate(("docs/private.md", "HANDOFF.md", "store/listing.md",
                                    "android/key.properties", "android/app/src/key.jks",
-                                   "../escape", "/absolute", "lib/../escape", "lib\\escape")):
+                                   "../escape", "/absolute", "lib/../escape", "lib\\escape",
+                                   "lib//main.dart", "lib/./main.dart")):
             with self.subTest(name=name):
                 self.fixture(name)
                 with self.assertRaises(AssertionError):
@@ -104,6 +106,73 @@ class PayloadBoundaryTests(unittest.TestCase):
                      "payload/plain.zip", "ci/secret.key", "ci/unknown.py"):
             self.assertFalse(check_public_tree.allowed(name))
         self.assertTrue(check_public_tree.allowed("payload/source.zip.cms.part-001"))
+
+
+class SmokeBoundaryTests(unittest.TestCase):
+    def test_smoke_accepts_live_app_and_rejects_missing_pid_or_crash(self):
+        script = Path(__file__).with_name("smoke-private.sh").resolve()
+        for mode in ("okay", "missing-pid", "crash"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "deliverables").mkdir()
+                (root / "deliverables/fake.apk").write_bytes(b"FAKE")
+                report = root / "deliverables/fake.validation.json"
+                report.write_text("{}")
+                adb = root / "adb"
+                adb.write_text(
+                    '#!/bin/sh\n'
+                    'case "$*" in\n'
+                    '  "shell pidof "*) test "$MOCK_MODE" = missing-pid || echo 1234;;\n'
+                    '  "logcat -d -b crash") test "$MOCK_MODE" != crash || echo "FATAL EXCEPTION";;\n'
+                    'esac\nexit 0\n')
+                adb.chmod(0o755)
+                sleep = root / "sleep"
+                sleep.write_text("#!/bin/sh\nexit 0\n")
+                sleep.chmod(0o755)
+                env = dict(os.environ, PATH=tmp + ":" + os.environ["PATH"],
+                           MOCK_MODE=mode, RUNNER_TEMP=tmp)
+                result = subprocess.run(["bash", str(script)], cwd=tmp, env=env,
+                                        capture_output=True)
+                self.assertEqual(result.returncode == 0, mode == "okay")
+                if mode == "okay":
+                    self.assertTrue(json.loads(report.read_text())["emulator_smoke"]["launched"])
+
+
+class ReleaseValidationTests(unittest.TestCase):
+    def test_billing8_permission_and_version_are_required(self):
+        script = Path(__file__).with_name("release_validate.py").resolve()
+        for billing, permission, version, okay in (
+                ("8.0.0", True, "0.202.0", True),
+                ("7.1.1", True, "0.202.0", False),
+                ("8.0.0", False, "0.202.0", False),
+                ("8.0.0", True, "0.201.0", False)):
+            with self.subTest(billing=billing, permission=permission, version=version):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    with zipfile.ZipFile(root / "fake.aab", "w"):
+                        pass
+                    xml = (
+                        '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
+                        f'package="{PACKAGE}" android:versionCode="226" android:versionName="{version}">'
+                        '<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/>'
+                        + ('<uses-permission android:name="com.android.vending.BILLING"/>' if permission else '')
+                        + '<application><meta-data android:name="com.google.android.play.billingclient.version" '
+                        f'android:value="{billing}"/></application></manifest>')
+                    (root / "manifest.xml").write_text(xml)
+                    for name, body in (
+                            ("java", 'case "$*" in *"dump manifest"*) cat "$FIXTURE/manifest.xml";; esac\n'),
+                            ("jarsigner", 'echo "jar verified."\n'),
+                            ("keytool", 'echo "SHA256: ' + PIN + '"\n')):
+                        p = root / name
+                        p.write_text("#!/bin/sh\n" + body)
+                        p.chmod(0o755)
+                    env = dict(os.environ, PATH=tmp + ":" + os.environ["PATH"], FIXTURE=tmp,
+                               BUNDLETOOL="fake.jar", EXPECTED_PACKAGE=PACKAGE,
+                               EXPECTED_CERT_SHA256=PIN, EXPECTED_CODE="226",
+                               EXPECTED_VERSION="0.202.0", EXPECTED_ABIS="")
+                    result = subprocess.run(["python3", str(script), str(root / "fake.aab")],
+                                            cwd=tmp, env=env, capture_output=True)
+                    self.assertEqual(result.returncode == 0, okay)
 
 
 if __name__ == "__main__":

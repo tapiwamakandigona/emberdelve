@@ -14,4 +14,5 @@ The upload certificate is public and pinned to:
 `031acb42566a51d5b59ffd5deb173f1b0e817a9edff1bb6979f68564d44b7a0d`.
 
 Encryption protects source transport, not executable game code in released
-binaries. This workflow does not publish to Play or validate a real-device launch.
+binaries. A signed-APK emulator launch is checked, but this workflow does not
+publish to Play, test purchases or validate a physical-device launch.

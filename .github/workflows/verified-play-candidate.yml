@@ -61,6 +61,25 @@ jobs:
             exit 1
           fi
           echo "PASS: tests, signed APK/AAB, identity, SDK, ABIs, Billing and 16 KB alignment."
+      - name: Enable emulator KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch actual signed APK with private app logs
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            if ! bash ci/smoke-private.sh > "$RUNNER_TEMP/private-smoke.log" 2>&1; then
+              echo "::error::Private emulator smoke failed; app and adb logs are deliberately not published."
+              exit 1
+            fi
+            echo "PASS: signed APK installed, actual app launched, alive after 25 seconds, no fatal crash."
       - name: Upload only verified signed deliverables
         uses: actions/upload-artifact@v4
         with:
@@ -76,4 +95,5 @@ jobs:
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/private-build.log" "$RUNNER_TEMP/emberdelve-stage"
+          rm -f "$RUNNER_TEMP/private-smoke.log" "$RUNNER_TEMP/private-crash.log"
           rm -rf "$RUNNER_TEMP"/emberdelve.*
