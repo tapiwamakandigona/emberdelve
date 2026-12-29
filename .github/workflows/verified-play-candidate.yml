@@ -74,12 +74,8 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            if ! bash ci/smoke-private.sh > "$RUNNER_TEMP/private-smoke.log" 2>&1; then
-              echo "::error::Private emulator smoke failed; app and adb logs are deliberately not published."
-              exit 1
-            fi
-            echo "PASS: signed APK installed, actual app launched, alive after 25 seconds, no fatal crash."
+          # The emulator runner sends each line to a separate sh -c process.
+          script: bash ci/smoke-private.sh > "$RUNNER_TEMP/private-smoke.log" 2>&1 || { echo "::error::Private emulator smoke failed. See private diagnostics."; exit 1; }
       - name: Upload only verified signed deliverables
         uses: actions/upload-artifact@v4
         with:
