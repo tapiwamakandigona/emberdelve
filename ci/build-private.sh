@@ -70,7 +70,8 @@ Path("android/key.properties").write_text("".join(k + "=" + escape(v) + "\n" for
 PY
 stage "build signed Android App Bundle"
 # The source snapshot does not carry a generated Gradle wrapper. Flutter supplies it.
-flutter build appbundle --release --no-pub
+# Without --no-pub, Flutter rewrites the plugin list for release and leaves the test-only plugin out.
+flutter build appbundle --release
 mkdir -p "$SECURE/out"
 cp build/app/outputs/bundle/release/app-release.aab "$SECURE/out/$SLUG.aab"
 stage "validate signed AAB identity and compatibility"
