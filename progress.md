@@ -92,3 +92,11 @@ archive. Never edit archived entries; append new ones here.
 
 ## 0.190.0+223 · The Borrowed Bell
 Use the circle primitive for the Sunken City radial glow. Twenty focused tests passed locally including dimensional presentation, news, battle plans and small-screen input. Full CI and Play review are separate steps.
+
+## 29 December 2026 • Daily event test player
+
+VERIFIED. Four tests failed on the 29 December daily because the test player
+repeated the first choice even when it could not pay. The three test helpers
+now try the remaining offers and assert that the event ends. All 15 tests in
+daily_record, run_history and morrow_trial passed on Flutter 3.44.9. Dart
+analysis of those three files found no issues. No change to gameplay or saves.

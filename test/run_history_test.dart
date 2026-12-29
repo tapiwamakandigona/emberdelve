@@ -41,7 +41,11 @@ void driveToTerminal(GameController c) {
         c.apply({'type': 'leave_shop'});
         break;
       case 'event':
-        c.apply({'type': 'event_choose', 'option': 1});
+        // A daily can offer a purchase the player cannot afford.
+        for (var choice = 1; choice <= 4 && c.phase == 'event'; choice++) {
+          c.apply({'type': 'event_choose', 'option': choice});
+        }
+        expect(c.phase, isNot('event'), reason: 'No available event choice');
         break;
     }
   }
