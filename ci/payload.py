@@ -9,7 +9,8 @@ import stat
 import sys
 import zipfile
 
-FILES = {"pubspec.yaml", "pubspec.lock", "analysis_options.yaml", "CREDITS.md", ".metadata"}
+FILES = {"pubspec.yaml", "pubspec.lock", "analysis_options.yaml", "CREDITS.md", ".metadata",
+         "tool/codex_visual_test.dart"}
 ROOTS = {"lib", "assets", "test"}
 ANDROID_FILES = {
     "android/build.gradle.kts", "android/settings.gradle.kts", "android/gradle.properties",

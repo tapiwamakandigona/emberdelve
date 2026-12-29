@@ -45,6 +45,7 @@ stage "restore Flutter dependencies"
 flutter config --no-analytics
 flutter pub get --enforce-lockfile
 stage "Flutter analysis and tests"
+flutter test --no-pub --reporter expanded test/morrow_trial_test.dart test/daily_record_test.dart test/run_history_test.dart
 flutter analyze --no-pub
 flutter test --no-pub
 stage "configure existing release signing"

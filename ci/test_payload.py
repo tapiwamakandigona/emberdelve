@@ -60,6 +60,13 @@ class PayloadBoundaryTests(unittest.TestCase):
         payload.extract("fixture.zip", "out")
         self.assertTrue(Path("out/lib/main.dart").is_file())
 
+    def test_only_required_visual_tool_is_allowed(self):
+        self.assertTrue(payload.source_path("tool/codex_visual_test.dart"))
+        self.assertFalse(payload.source_path("tool/private.md"))
+        self.fixture("tool/codex_visual_test.dart")
+        payload.extract("fixture.zip", "out")
+        self.assertTrue(Path("out/tool/codex_visual_test.dart").is_file())
+
     def test_private_and_unsafe_paths_rejected(self):
         for i, name in enumerate(("docs/private.md", "HANDOFF.md", "store/listing.md",
                                    "android/key.properties", "android/app/src/key.jks",
