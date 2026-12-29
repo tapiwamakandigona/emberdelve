@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tsoro Studios Games — Privacy Policy</title>
-<meta name="description" content="Privacy policy for Tsoro Studios games (Emberdelve, Pyregrove, Emberwood). No personal data collected. Optional, opt-in anonymous gameplay analytics only — off by default. No ads, no third-party trackers, no data sales.">
+<meta name="description" content="Privacy information for Emberdelve, Pyregrove and legacy Emberwood releases: local saves, optional analytics, Google Play purchases, optional online services and device backup.">
 <style>
   :root {
     --bg: #14101e;
@@ -15,140 +15,179 @@
     --line: #352c4e;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 17px/1.65 Georgia, 'Times New Roman', serif;
-  }
-  main {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 48px 24px 96px;
-  }
-  h1 {
-    font-variant: small-caps;
-    letter-spacing: 0.04em;
-    color: var(--ember);
-    font-size: 2rem;
-    margin: 0 0 4px;
-  }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 Georgia, 'Times New Roman', serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-variant: small-caps; letter-spacing: 0.04em; color: var(--ember); font-size: 2rem; margin: 0 0 4px; }
   .updated { color: var(--dim); font-size: 0.9rem; margin-bottom: 32px; }
-  h2 {
-    font-variant: small-caps;
-    letter-spacing: 0.03em;
-    font-size: 1.25rem;
-    margin-top: 40px;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 6px;
-  }
-  .promise {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--ember);
-    border-radius: 8px;
-    padding: 18px 22px;
-    font-size: 1.15rem;
-    margin: 28px 0;
-  }
+  h2 { font-variant: small-caps; letter-spacing: 0.03em; font-size: 1.25rem; margin-top: 40px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .promise { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ember); border-radius: 8px; padding: 18px 22px; font-size: 1.15rem; margin: 28px 0; }
   ul { padding-left: 22px; }
   li { margin: 10px 0; }
-  li b { color: var(--text); }
-  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 0.95rem; }
-  th, td { border: 1px solid var(--line); padding: 10px 14px; text-align: left; vertical-align: top; }
-  th { background: var(--surface); font-variant: small-caps; letter-spacing: 0.03em; }
   a { color: var(--ember); }
+  code { overflow-wrap: anywhere; }
   footer { margin-top: 56px; color: var(--dim); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Tsoro Studios Games — Privacy Policy</h1>
-  <div class="updated">Last updated: 2026-09-01 · <code>com.tsorostudios.emberdelve</code> · <code>com.tsorostudios.pyregrove</code> · <code>com.tsorostudios.emberwood</code></div>
+  <div class="updated">Last updated: 29 December 2026</div>
+  <p>Tsoro Studios (Tapiwa Makandigona) publishes Emberdelve
+  (<code>com.tsorostudios.emberdelve</code>), Pyregrove
+  (<code>com.tsorostudios.pyregrove</code>) and the earlier Emberwood builds
+  (<code>com.tsorostudios.emberwood</code>). This page remains their privacy-policy
+  address. Features and data handling differ by game and installed version;
+  the sections below distinguish them. Escarpment has a
+  <a href="escarpment-privacy-policy.html">separate policy</a>.</p>
 
-  <p>This policy covers every game published by Tsoro Studios
-  (Tapiwa Makandigona). All of them are single-player and behave identically
-  with regard to your data:</p>
+  <div class="promise"><b>Core gameplay works offline.</b> Online features have
+  separate controls. Declining gameplay analytics does not disable purchase
+  checks, purchase restoration, device backup or other independently enabled
+  services. Google and other services process information when those services
+  are used.</div>
 
-  <ul>
-    <li><b>Emberdelve: Dice Roguelite</b> (<code>com.tsorostudios.emberdelve</code>)
-      — a turn-based dice roguelite dungeon crawl, on Google Play.</li>
-    <li><b>Pyregrove</b> (<code>com.tsorostudios.pyregrove</code>)
-      — a pixel action-platformer.</li>
-    <li><b>Emberwood</b> / “Emberdelve v2” (<code>com.tsorostudios.emberwood</code>)
-      — the earlier alpha builds of Pyregrove.</li>
-  </ul>
+  <h2>Emberdelve: versions 0.201.0 and 0.202.0</h2>
+  <p>Emberdelve stores progress, the current run and settings in app-private
+  storage. It offers permanent purchases through Google Play, optional Firebase
+  gameplay analytics, optional Play Games saved games and leaderboards, update
+  checks, local reminders and player-controlled sharing.</p>
 
-  <div class="promise"><b>The short version: these apps collect no personal
-  data.</b> The only thing it can ever send is anonymous gameplay statistics,
-  and only if you explicitly opt in — off by default, revocable any time in
-  Settings.</div>
+  <p><b>Optional analytics.</b> Gameplay analytics are off by default. After you
+  finish or leave your first delve and return to the title screen, the game
+  asks whether to enable them. You can change the choice in Settings →
+  Gameplay analytics. When enabled, Google Analytics for Firebase processes
+  gameplay events such as run choices and results, progress, Bell-mode
+  interactions, Forge offer views, buy-button taps and changes to the analytics
+  setting. Firebase may also process app-instance identifiers, app and device
+  information, lifecycle and session activity, approximate location inferred
+  from network information, and purchase-event details. These data are not
+  described here as anonymous. The app removes advertising-ID permissions and
+  disables ad-personalization signals by default. Turning analytics off stops
+  future analytics collection; the switch does not itself erase previously
+  collected data. See
+  <a href="https://firebase.google.com/support/privacy">Firebase privacy information</a>
+  and <a href="https://support.google.com/analytics/answer/11582702">Google's
+  Android SDK disclosure guidance</a>.</p>
 
-  <h2>Details</h2>
-  <ul>
-    <li><b>No personal data collected.</b> No accounts, no names, no email
-      addresses, no contacts, no location, no advertising identifiers, no
-      free-text input.</li>
-    <li><b>Optional, opt-in gameplay analytics.</b> On first launch the app
-      asks whether you want to share anonymous gameplay statistics (which
-      levels you play, whether you finish them, and which settings you use)
-      to help us fix bugs and improve the game. <b>Nothing is sent unless you
-      tap “Allow”</b>, and you can change your choice any time in Settings →
-      “Gameplay analytics”. If you opt in, this data is processed on our
-      behalf by <a href="https://firebase.google.com/support/privacy">Google
-      Firebase Analytics</a>. Ad personalization signals are disabled and the
-      app never accesses the advertising ID.</li>
-    <li><b>No ads, no trackers, no data sales.</b> The app contains no
-      advertising SDKs and no third-party tracking beyond the optional
-      analytics described above. We never sell or share data.</li>
-    <li><b>Local save data only.</b> Your game progress (coins, unlocks,
-      settings) is stored only in the app’s private storage on your device.
-      Deleting the app deletes it. It never leaves your device.</li>
-    <li><b>Permissions.</b> <code>VIBRATE</code> (optional in-game haptics)
-      and <code>INTERNET</code>/<code>ACCESS_NETWORK_STATE</code> (used solely
-      for the optional analytics above; if you never opt in, nothing is
-      transmitted). The Google Analytics
-      library also merges in several permissions of its own:
-      <code>WAKE_LOCK</code>, <code>RECEIVE_BOOT_COMPLETED</code> (shown by
-      Google Play as &ldquo;run at startup&rdquo;), <code>BIND_JOB_SERVICE</code>,
-      <code>POST_NOTIFICATIONS</code>, <code>DUMP</code> and a Play Store
-      install-referrer binding. They are used by that library to schedule and
-      batch uploads; the game itself sends no notifications and starts nothing
-      at boot, and if you never opt in, nothing is transmitted at all. The
-      advertising-ID permissions the library would normally add are removed
-      from our build. No permission requires a runtime prompt.</li>
-    <li><b>Children.</b> The app collects no personal data from anyone,
-      including children. Analytics, when enabled, are anonymous gameplay
-      statistics only.</li>
-  </ul>
+  <p><b>Optional Play Games connection.</b> If you connect Play Games in
+  Settings, the game can sync your profile to Google's saved-games service and
+  submit Daily and Weekly scores to leaderboards. A remembered connection
+  resumes on later launches. The synced profile includes progression, game
+  statistics, custom character names, Forge-unlock status and redeemed-code
+  status. Cosmetic-pack ownership is stored separately and restored through
+  Google Play Billing. Disconnecting stops future in-game cloud-save and
+  leaderboard requests; it does not delete existing Google-held data or sign
+  you out of the device's Google account. The Play Games SDK also initializes
+  when the Android app starts, separately from gameplay-analytics consent.</p>
 
-  <h2>Google Play data-safety summary</h2>
-  <table>
-    <tr><th>Question</th><th>Answer</th></tr>
-    <tr><td>Does the app collect or share user data?</td><td>Only optional,
-      user-enabled anonymous app-interaction analytics (Firebase Analytics);
-      no personal data; nothing shared with third parties for their own
-      purposes</td></tr>
-    <tr><td>Is data collection optional?</td><td>Yes — off by default,
-      opt-in, revocable in Settings</td></tr>
-    <tr><td>Data encrypted in transit?</td><td>Yes (when analytics are
-      enabled)</td></tr>
-    <tr><td>Can users request data deletion?</td><td>Turning analytics off
-      stops collection; uninstalling removes local saves. For analytics-data
-      deletion requests, contact the developer via the Play listing</td></tr>
-  </table>
+  <p><b>Other connections.</b> A manual update check contacts GitHub's public
+  releases service. Automatic launch checks are separately optional and off by
+  default. The game's update request contains no save file or purchase receipt,
+  but GitHub receives ordinary network-request information. At eligible gameplay
+  milestones, the game may ask Google Play to display its review prompt;
+  submitting a review is your choice. Tapping a link to another game opens an
+  external store or website. Sharing a result or exporting a save is initiated
+  by you; the app or service you choose then handles the shared content under
+  its own policy. An exported save can include profile information such as
+  custom character names and redeemed-code status.</p>
 
-  <h2>Changes &amp; contact</h2>
-  <p>If a future version ever changes any of the above (for example, optional
-  cloud save), this policy will be updated first and the change called out in
-  the release notes.</p>
-  <p>Questions: contact the developer via the Google Play listing for
-  Emberdelve, or via GitHub (<code>tapiwamakandigona</code>).</p>
+  <p><b>Reminders and permissions.</b> If you enable Daily Delve reminders, the
+  game may request Android notification permission and schedule notifications
+  locally, including rescheduling them after a device restart. There is no
+  game-operated push-notification server. Internet and network-state access
+  support online features, not only analytics. Vibration supports optional
+  haptics, and Google Play Billing supports purchases.</p>
 
-  <footer>© Tsoro Studios. This page is served from the public Emberdelve
-  repository’s GitHub Pages (<code>docs/store/privacy-policy.html</code>) and is the
-  privacy policy URL declared on the Google Play listing for Emberdelve. Its address
-  must stay stable — do not narrow this page to a single game.</footer>
+  <h2>Pyregrove: The Winter Train, versions 2.4.0 and 2.5.0</h2>
+  <p>These versions do not include gameplay analytics, advertising SDKs or a
+  game-operated cloud-save or account service. Progress, earned unlocks and
+  settings are stored in app-private files on your device. No Tsoro Studios
+  account is needed to play. Optional haptics use vibration.</p>
+  <p>Version 2.4.0 has no in-app purchases. Version 2.5.0 adds optional,
+  permanent cosmetics through Google Play Billing. It checks product details
+  and owned purchases at startup, when reconnecting or returning to the app,
+  on Restore and during retries. These checks are not controlled by an
+  analytics-consent setting. The game caches confirmed cosmetic ownership
+  locally for offline use; restoring purchases does not restore game progress.</p>
+
+  <h2>Google Play purchases</h2>
+  <p>This section applies to purchases offered by your installed Emberdelve
+  version and, from version 2.5.0, Pyregrove. Purchases are optional,
+  non-consumable unlocks, not subscriptions. Availability and prices are shown
+  by Google Play. New products may be unavailable until enabled for sale.</p>
+  <p>Google Play handles checkout and payment-account processing. The game
+  communicates with Play to obtain product information and prices, receive
+  purchase results, check or restore ownership and acknowledge delivery.
+  Some checks and restoration happen at startup even when gameplay analytics
+  are off. The billing integration processes product identifiers, purchase
+  status, transaction and order information, transaction times and purchase
+  tokens. Purchase tokens are passed back through Google Play Billing to
+  acknowledge purchases.</p>
+  <p>The game does not receive your full payment-card details or Google
+  account password. The game code does not send receipts to a separate Tsoro
+  Studios purchase-validation server or store purchase tokens or order IDs in
+  its own save files. It stores local ownership flags or product identifiers
+  so unlocked content can remain usable offline. Google Play maintains its own
+  purchase records, associated with the purchasing Play account, for functions
+  including restoration, refunds and order administration. These records are
+  separate from your local game save and are not erased by uninstalling.
+  Google Play may also make transaction information available to the developer
+  through its order-management services. See the
+  <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+
+  <h2>Earlier Pyregrove and Emberwood releases</h2>
+  <p>Earlier Flutter releases, including the pixel-art Pyregrove 1.3.0 still
+  available to some older devices, differ from The Winter Train. This policy
+  address also remains in use by earlier Emberwood / “Emberdelve v2” alpha
+  releases. The previous policy described optional Firebase gameplay
+  analytics, off by default, for these legacy releases. Where that option is
+  present, its consent setting controls gameplay analytics; the Firebase
+  data categories and provider information above explain why this should not
+  be called anonymous data. Do not assume a legacy release has the same
+  features, settings or permissions as a current release. Older Android
+  releases can also allow system backup and device transfer.</p>
+
+  <h2>Local saves, backups and deletion</h2>
+  <p>Local progress, settings and cached ownership remain in app storage until
+  replaced or removed. Clearing app storage or uninstalling removes the local
+  copy, but does not necessarily remove backups, synced profiles or purchase
+  records. Android backup and device-transfer services may retain or restore
+  app data according to the installed version and your device settings.
+  Emberdelve explicitly permits backup or transfer of its profile, current run
+  and settings; that profile can include Forge ownership. This is independent
+  of gameplay-analytics and Play Games connection switches.</p>
+  <p>Use your device and Google-account controls to manage their backups and
+  services. Turning off analytics or disconnecting Play Games stops the
+  corresponding future activity described above, rather than deleting
+  previously held copies. For help with a data or deletion request, contact
+  us below. Google-held records, including records required for purchases or
+  legal obligations, are subject to Google's applicable controls and retention
+  requirements.</p>
+
+  <h2>Support, children and changes</h2>
+  <p>If you contact us, our email providers and we process the contact details
+  and message you choose to send so that we can respond. Please do not send
+  passwords or full payment-card details. Requests about local records,
+  analytics, cloud saves or purchases should identify the game, version and
+  relevant feature; you do not need to send your whole save file.</p>
+  <p>The games do not ask players to enter payment-card details in the game.
+  The data practices of enabled services described above also matter when a
+  child uses an applicable release; we do not make a blanket claim that no
+  information can ever be processed about children. Follow the audience
+  guidance and parental controls offered by Google Play and your device.</p>
+  <p>When a release changes data handling, this page and the corresponding
+  store disclosures should be updated for that release. Questions and data
+  requests: <a href="mailto:tapiwamakandigoner@gmail.com">tapiwamakandigoner@gmail.com</a>.</p>
+  <p>Provider information:
+  <a href="https://policies.google.com/privacy">Google</a>,
+  <a href="https://firebase.google.com/support/privacy">Firebase</a>,
+  <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.
+  External sites and apps selected by you have their own policies.</p>
+
+  <footer>© Tsoro Studios. Served from
+  <code>docs/store/privacy-policy.html</code> in the public Emberdelve
+  repository. This shared address remains available for Emberdelve,
+  Pyregrove and legacy Emberwood releases.</footer>
 </main>
 </body>
 </html>
