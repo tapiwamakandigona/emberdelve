@@ -14,7 +14,6 @@ extension _CombatTrayBand on _CombatScreenState {
     final chipScale = h.chipScale;
     final trayViewH = h.trayViewH;
     final trayScrolls = h.trayScrolls;
-    final hiddenDice = h.hiddenDice;
     return // Dice tray (its call-outs are drawn by _trayCallouts, outside the
     // inert dim; in reroll mode taps pick the unassigned dice to risk —
     // assigned dice never join the selection).
@@ -59,7 +58,12 @@ extension _CombatTrayBand on _CombatScreenState {
                         ),
                       if (combos.hasStraight)
                         (
-                          label: tr(context, 'STRAIGHT · FREE REROLL'),
+                          label: tr(
+                            context,
+                            // The sim pays it next turn; this turn's reroll
+                            // still costs a pip.
+                            'STRAIGHT · FREE REROLL NEXT TURN',
+                          ),
                           icon: Icons.bolt,
                           color: EmberColors.success,
                         ),
@@ -110,11 +114,19 @@ extension _CombatTrayBand on _CombatScreenState {
                                   children: [
                                     Icon(b.icon, size: 11, color: b.color),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      b.label,
-                                      style: EmberText.micro.copyWith(
-                                        color: b.color,
-                                        fontWeight: FontWeight.w700,
+                                    // The longest translation shrinks a
+                                    // touch rather than leave the phone.
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          b.label,
+                                          maxLines: 1,
+                                          style: EmberText.micro.copyWith(
+                                            color: b.color,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -127,8 +139,14 @@ extension _CombatTrayBand on _CombatScreenState {
                   },
                 ),
               ConstrainedBox(
+                // Keyed: the badge above and the pill below come and go, and
+                // an unkeyed scroll view would be rebuilt beside its old self
+                // with one controller on both (resize, unfold).
+                key: const ValueKey('tray-dice'),
                 constraints: BoxConstraints(maxHeight: trayViewH),
                 child: SingleChildScrollView(
+                  controller: _trayScroll,
+                  physics: _RowSnapPhysics(80 * chipScale + Space.s),
                   // LFP-1: flying dice must be able to draw outside the
                   // tray while inbound; only clip when the tray truly
                   // scrolls (then folded rows must stay hidden).
@@ -201,45 +219,130 @@ extension _CombatTrayBand on _CombatScreenState {
               ),
               // Fold indicator: an explicit "+N" pill under the last whole
               // row — replaces the fade+chevron that read as a glitch over
-              // half-cut dice (owner feedback 2026-07-24).
-              if (trayScrolls)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.xs),
-                  child: Semantics(
-                    label: '$hiddenDice more dice below, scroll the tray',
-                    child: Container(
-                      height: _CombatScreenState._trayPeek - Space.xs,
-                      padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                      decoration: BoxDecoration(
-                        color: EmberColors.raised,
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(color: EmberColors.line),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '+$hiddenDice',
-                            style: EmberText.label.copyWith(
-                              color: EmberColors.textPrimary,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.keyboard_arrow_down,
-                            size: 14,
-                            color: EmberColors.textDim,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              // half-cut dice (owner feedback 2026-07-24). It is a control,
+              // not only a hint: a tap turns the tray to the next page.
+              if (trayScrolls) _foldPill(h),
             ],
           ),
         ],
       ),
     );
   }
+
+  /// The rows of a folded tray, from its scroll position: how many dice sit
+  /// above and below the whole rows on screen.
+  ({int first, int visible, int above, int below}) _trayPage(_Hud h) {
+    final rowH = 80 * h.chipScale + Space.s;
+    final visible = ((h.trayViewH + Space.s) / rowH).round();
+    final rows = (h.dice0.length / h.dicePerRow).ceil();
+    final first = _trayScroll.hasClients
+        ? (_trayScroll.offset / rowH).round().clamp(0, rows - visible)
+        : 0;
+    return (
+      first: first,
+      visible: visible,
+      above: first * h.dicePerRow,
+      below: math.max(0, h.dice0.length - (first + visible) * h.dicePerRow),
+    );
+  }
+
+  /// Scroll the tray so [row] is its top row (or as near as it goes).
+  void _trayTo(int row) {
+    if (!_trayScroll.hasClients) return;
+    final h = _hud(context);
+    if (h == null) return;
+    final to = (row * (80 * h.chipScale + Space.s)).clamp(
+      0.0,
+      _trayScroll.position.maxScrollExtent,
+    );
+    if (Motion.instance.reduced) {
+      _trayScroll.jumpTo(to);
+    } else {
+      _trayScroll.animateTo(
+        to,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  /// Once every die on screen is spent, turn a folded tray to the next open
+  /// die. Without this the turn looks finished while a die is still unused.
+  void _revealOpenDie() {
+    final h = _hud(context);
+    if (h == null || !h.trayScrolls || h.rolled == null) return;
+    final page = _trayPage(h);
+    // Live, not h.assigned: an attack is still being presented here, and the
+    // presentation holds the hand as it was before the blow.
+    final spent = (widget.c.state?['player'] as Map?)?['assigned'] as Map?;
+    final open = [
+      for (var i = 0; i < h.dice0.length; i++)
+        if (spent?['${i + 1}'] == null) i ~/ h.dicePerRow,
+    ];
+    if (open.isEmpty) return;
+    final last = page.first + page.visible;
+    if (open.any((row) => row >= page.first && row < last)) return;
+    _trayTo(open.firstWhere((row) => row >= last, orElse: () => open.first));
+  }
+
+  /// "+N" with a down arrow while dice wait below, an up arrow on the last
+  /// page. The whole strip takes the tap; the pill itself is 22 dp tall.
+  Widget _foldPill(_Hud h) => AnimatedBuilder(
+    animation: _trayScroll,
+    builder: (context, _) {
+      final page = _trayPage(h);
+      final down = page.below > 0;
+      final count = down ? page.below : page.above;
+      void turn() {
+        Haptics.light();
+        _trayTo(down ? page.first + page.visible : 0);
+      }
+
+      return Semantics(
+        button: true,
+        excludeSemantics: true,
+        label:
+            '$count more ${count == 1 ? 'die' : 'dice'} '
+            '${down ? 'below' : 'above'}, show ${count == 1 ? 'it' : 'them'}',
+        onTap: turn,
+        child: GestureDetector(
+          key: const ValueKey('tray-fold-pill'),
+          behavior: HitTestBehavior.opaque,
+          onTap: turn,
+          child: Container(
+            width: double.infinity,
+            alignment: Alignment.topCenter,
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Container(
+              height: _CombatScreenState._trayPeek - Space.xs,
+              padding: const EdgeInsets.symmetric(horizontal: Space.m),
+              decoration: BoxDecoration(
+                color: EmberColors.raised,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: EmberColors.line),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '+$count',
+                    style: EmberText.label.copyWith(
+                      color: EmberColors.textPrimary,
+                    ),
+                  ),
+                  Icon(
+                    down ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up,
+                    size: 14,
+                    color: EmberColors.textDim,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 
   /// C0-03 + C1-02: the tray lane. Its call-outs rest in the strip between
   /// the HP bar and the dice, beside the "YOUR HP" caption — never on the HP
@@ -335,4 +438,42 @@ extension _CombatTrayBand on _CombatScreenState {
           height: 80 * scale,
           child: FittedBox(fit: BoxFit.contain, child: chip),
         );
+}
+
+/// A folded tray rests only on whole rows, so a short drag can't leave every
+/// die half cut or make the pill skip a row.
+class _RowSnapPhysics extends ScrollPhysics {
+  final double row;
+  const _RowSnapPhysics(this.row, {super.parent});
+
+  @override
+  _RowSnapPhysics applyTo(ScrollPhysics? ancestor) =>
+      _RowSnapPhysics(row, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if (position.outOfRange) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    // A fling carries on for about 150 ms of its speed, then settles.
+    final to = (((position.pixels + velocity * 0.15) / row).round() * row)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    // Half a dp off is settled: the tray ignores taps until this ends, and
+    // the next die must answer well inside 400 ms (docs/design-system.md).
+    const tolerance = Tolerance(distance: 0.5, velocity: 10);
+    if ((to - position.pixels).abs() < tolerance.distance) return null;
+    return ScrollSpringSimulation(
+      SpringDescription.withDampingRatio(
+        mass: 0.5,
+        stiffness: Motion.instance.reduced ? 10000 : 800,
+      ),
+      position.pixels,
+      to,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
 }

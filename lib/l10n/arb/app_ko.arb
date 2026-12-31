@@ -105,7 +105,7 @@
   "msg_102_days_days_in_a_row": "{days}일 연속 탐험",
   "msg_103_pair_bonus": "페어 +{bonus}",
   "msg_104_triple_burn": "트리플 · 화상",
-  "msg_105_straight_free_reroll": "스트레이트 · 무료 재굴림",
+  "msg_105_straight_free_reroll": "스트레이트 · 다음 턴 무료 재굴림",
   "msg_106_blocked": "완벽 방어!",
   "msg_107_net_net_dmg": "실제 피해 {net}",
   "msg_108_embers_banked": "획득한 불씨",

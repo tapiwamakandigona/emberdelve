@@ -52,6 +52,7 @@ extension _CombatActionZoneBand on _CombatScreenState {
                             _reflyGen.clear(); // fresh throw set (LFP-1c)
                             _rollGen++; // trigger the dice throw cascade
                           });
+                          _trayTo(0); // every throw starts at die 1
                           c.tourMoment(TourMoment.rolled);
                           final events = c.apply({'type': 'roll'});
                           // Combo call-outs land after the tumble reads.

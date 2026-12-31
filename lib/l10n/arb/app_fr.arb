@@ -105,7 +105,7 @@
   "msg_102_days_days_in_a_row": "{days} jours d’affilée",
   "msg_103_pair_bonus": "PAIRE +{bonus}",
   "msg_104_triple_burn": "BRELAN · BRÛLURE",
-  "msg_105_straight_free_reroll": "SUITE · RELANCE GRATUITE",
+  "msg_105_straight_free_reroll": "SUITE · RELANCE GRATUITE AU PROCHAIN TOUR",
   "msg_106_blocked": "Bloqué !",
   "msg_107_net_net_dmg": "{net} dégâts nets",
   "msg_108_embers_banked": "Braises gardées",

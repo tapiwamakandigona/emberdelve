@@ -294,6 +294,10 @@ class _CombatScreenState extends State<CombatScreen> {
   final GlobalKey _attackKey = GlobalKey();
   final GlobalKey _blockKey = GlobalKey();
   final Map<int, GlobalKey> _chipKeys = {};
+
+  /// The dice tray's scroll position: the fold pill pages it, and a spent
+  /// page turns to the next open die (see [_CombatTrayBand._revealOpenDie]).
+  final ScrollController _trayScroll = ScrollController();
   final List<_Ghost> _ghosts = [];
   int _ghostId = 0;
   int _attackPulse = 0;
@@ -403,6 +407,7 @@ class _CombatScreenState extends State<CombatScreen> {
     _fxTick.dispose();
     _uiTick.dispose();
     _contactTick.dispose();
+    _trayScroll.dispose();
     super.dispose();
   }
 
@@ -1032,6 +1037,7 @@ class _CombatScreenState extends State<CombatScreen> {
       _assignedValue[da['die'] as int] = da['value'] as int;
       // LFP-2a: the die visibly travels to the verb it was spent on.
       _spawnGhost(assignedDie, 'attack', da['value'] as int, ghostFrom);
+      _revealOpenDie();
     }
     final dmg = _find(events, 'damage_dealt');
     if (dmg == null) {
@@ -1237,6 +1243,7 @@ class _CombatScreenState extends State<CombatScreen> {
       _assignedValue[da['die'] as int] = da['value'] as int;
       // LFP-2a: the die visibly travels to the verb it was spent on.
       _spawnGhost(assignedDie, 'block', da['value'] as int, ghostFrom);
+      _revealOpenDie();
     }
     // Block used to be completely silent — now the guard visibly comes up.
     final gained = _find(events, 'block_gained');
@@ -1528,7 +1535,7 @@ class _CombatScreenState extends State<CombatScreen> {
       chipScale: chipScale,
       trayViewH: trayViewH,
       trayScrolls: trayScrolls,
-      hiddenDice: math.max(0, dice0.length - visRows * perRow),
+      dicePerRow: perRow,
     );
   }
 

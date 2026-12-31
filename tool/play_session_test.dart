@@ -4,6 +4,7 @@
 //
 //   flutter test tool/play_session_test.dart
 //   EMBER_SESSION_SEED=7 flutter test tool/play_session_test.dart   # other seeds
+//   EMBER_SESSION_SIZE=320x568 EMBER_SESSION_TEXT=1.3 flutter test tool/play_session_test.dart
 //
 // Plays 4 bot-guided runs end to end via hit-tested taps; screenshots land
 // in build/play_session/ with a report.txt of every framework exception.
@@ -27,13 +28,26 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emberdelve/game/controller.dart';
+import 'package:emberdelve/game/tour.dart';
 import 'package:emberdelve/sim/autoplay.dart';
 import 'package:emberdelve/ui/screens.dart';
 import 'package:emberdelve/ui/theme.dart';
 import 'package:emberdelve/ui/widgets.dart';
 
 const outDir = 'build/play_session';
-const shotSize = Size(360, 800);
+
+/// Phone size in dp and system text scale (EMBER_SESSION_SIZE=320x568,
+/// EMBER_SESSION_TEXT=1.3).
+final Size shotSize = () {
+  final wh = (Platform.environment['EMBER_SESSION_SIZE'] ?? '360x800')
+      .split('x')
+      .map(double.parse)
+      .toList();
+  return Size(wh[0], wh[1]);
+}();
+final double textScale = double.parse(
+  Platform.environment['EMBER_SESSION_TEXT'] ?? '1.0',
+);
 const pixelRatio = 2.0;
 final rootKey = GlobalKey();
 final List<String> problems = [];
@@ -247,6 +261,8 @@ void main() {
     installHook();
     tester.view.physicalSize = shotSize * pixelRatio;
     tester.view.devicePixelRatio = pixelRatio;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.view.reset);
 
     // This is a fresh deterministic session, not a resume test. Reusing the
@@ -278,6 +294,7 @@ void main() {
     var steps = 0;
     String? lastPhase;
     var stuck = 0;
+    var keystonesTaken = 0, keystonesDeclined = 0;
     var lastPhaseName = 'title';
     Object? countedRun; // the sim instance whose finish was already counted
     log.add('base seed: $baseSeed (run N plays seed base+N)');
@@ -439,11 +456,31 @@ void main() {
           Future<void> tapChip(int i) async {
             final f = chips();
             if (f.evaluate().length >= i) {
+              // A folded tray hides dice: turn its page like a player would.
+              for (var t = 0; t < 6; t++) {
+                if (f.at(i - 1).hitTestable().evaluate().isNotEmpty) break;
+                final pill = find.byKey(const ValueKey('tray-fold-pill'));
+                if (pill.evaluate().isEmpty) break;
+                await tester.tap(pill, warnIfMissed: false);
+                await pumpFor(tester, 300);
+              }
+              // The tour's scrim takes the taps on its other steps by design.
+              if (!c.tour.running &&
+                  f.at(i - 1).hitTestable().evaluate().isEmpty) {
+                violations.add('TRAY: die $i cannot be reached');
+              }
               await tester.tap(f.at(i - 1), warnIfMissed: false);
               await pumpFor(tester, 200);
             } else {
-              problems.add('combat: die chip $i missing');
+              violations.add('TRAY: die chip $i missing');
             }
+          }
+          // The first-fight tour's "Spend it" step takes only ATTACK or BLOCK
+          // (the scrim swallows every other tap by design), so follow it.
+          if (c.tour.active == TourBeats.spend && cmd?['type'] != 'assign') {
+            await tapButton(tester, 'Block');
+            await pumpFor(tester, 700);
+            break;
           }
           switch (cmd?['type']) {
             case 'roll':
@@ -483,22 +520,45 @@ void main() {
         case 'keystone':
           // v7 keystone pick (keystone_screen.dart): real hit-tested taps on
           // the dealt cards ('keystone-<1..3>') or 'Take none'
-          // ('keystone-skip'), following the bot's deterministic choice.
+          // ('keystone-skip'), following the bot's deterministic choice. The
+          // second offer is declined, so a session walks both answers.
           await pumpFor(tester, 900); // DealtIn cards settle
           final kcmd = botCmd(c.sim!);
-          final kidx = (kcmd?['type'] == 'choose_keystone')
+          final kidx = keystonesTaken == 1 && keystonesDeclined == 0
+              ? 0
+              : (kcmd?['type'] == 'choose_keystone')
               ? kcmd!['index'] as int
               : 0;
           final kf = find.byKey(
             ValueKey(kidx == 0 ? 'keystone-skip' : 'keystone-$kidx'),
           );
+          final offers = c.sim!.keystoneOffers!;
+          final chosen = kidx == 0 ? null : offers[kidx - 1];
+          // Short phones build the list lazily: scroll to it like a player.
+          for (var t = 0; t < 8 && kf.evaluate().isEmpty; t++) {
+            await tester.drag(
+              find.byType(Scrollable).last,
+              const Offset(0, -160),
+            );
+            await pumpFor(tester, 300);
+          }
           if (kf.evaluate().isEmpty) {
-            problems.add('keystone: control for index $kidx not on screen');
+            violations.add('KEYSTONE: control for index $kidx not on screen');
             c.apply({'type': 'choose_keystone', 'index': kidx});
           } else {
             await tester.ensureVisible(kf);
             await pumpFor(tester, 200);
             await tester.tap(kf, warnIfMissed: false);
+            await pumpFor(tester, 100);
+            // The run's own record says whether the tap was the answer.
+            final owned = (c.state?['run'] as Map?)?['keystones'] as List?;
+            if (c.phase == 'reward') {
+              kidx == 0 ? keystonesDeclined++ : keystonesTaken++;
+              log.add('keystone run $runsFinished: index $kidx, owned $owned');
+              if ((owned ?? const []).join() != (chosen ?? '')) {
+                violations.add('KEYSTONE: tapped $chosen but owns $owned');
+              }
+            }
           }
           await pumpFor(tester, 800);
           break;
@@ -588,6 +648,15 @@ void main() {
       }
     }
 
+    log.add('keystones: taken $keystonesTaken, declined $keystonesDeclined');
+    // A run can end before its first won fight and offer none, so four runs
+    // should still meet two offers: one taken, one declined.
+    if (runsFinished >= 4 && (keystonesTaken == 0 || keystonesDeclined == 0)) {
+      violations.add(
+        'KEYSTONE: taken $keystonesTaken, declined $keystonesDeclined; '
+        'a session must walk both',
+      );
+    }
     if (steps >= 2500) violations.add('play loop hit step budget (2500)');
     log.add('runs finished: $runsFinished, steps: $steps');
     await pumpFor(

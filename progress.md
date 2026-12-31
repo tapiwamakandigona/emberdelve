@@ -100,3 +100,16 @@ repeated the first choice even when it could not pay. The three test helpers
 now try the remaining offers and assert that the event ends. All 15 tests in
 daily_record, run_history and morrow_trial passed on Flutter 3.44.9. Dart
 analysis of those three files found no issues. No change to gameplay or saves.
+
+## 31 December 2026 • Hidden dice and the free reroll badge
+
+- Found by running tool/play_session_test.dart at 320×568 with 1.3× text and at
+  seed 20261231. A folded tray hid an open die behind a pill that ignored taps.
+  The straight badge promised a free reroll the simulation pays next turn.
+- Changed presentation, four translations and the play tool only. Closes
+  NEXT-UI-PLAYTHROUGH-20260913. lib/sim, saves and billing untouched.
+- Review only critique by GPT-6.3 Astra, requested by the owner. It found a
+  crash when the tray unfolds and folds again, a row skipped after a slow drag
+  and taps ignored while the tray settled. Fixed with regression tests. One executor made every change.
+- VERIFIED in the Flutter 3.44.9 test engine. Results, plate critique and open
+  items in docs/hidden-dice-2026-12-31. No phone test, no version bump, no release.
