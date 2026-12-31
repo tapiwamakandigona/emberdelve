@@ -105,7 +105,7 @@
   "msg_102_days_days_in_a_row": "{days} days in a row",
   "msg_103_pair_bonus": "PAIR +{bonus}",
   "msg_104_triple_burn": "TRIPLE · BURN",
-  "msg_105_straight_free_reroll": "STRAIGHT · FREE REROLL",
+  "msg_105_straight_free_reroll": "STRAIGHT · FREE REROLL NEXT TURN",
   "msg_106_blocked": "Blocked!",
   "msg_107_net_net_dmg": "{net} net dmg",
   "msg_108_embers_banked": "Embers banked",

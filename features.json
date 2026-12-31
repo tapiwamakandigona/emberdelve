@@ -26,8 +26,8 @@
       "id": "NEXT-UI-PLAYTHROUGH-20260913",
       "title": "Next-agent follow-up: restore complete keystone-aware interactive UI verification",
       "acceptance": "Repair the supplemental UI harness against actual sim phase transitions, tap real keystone choices including decline, preserve all invariants, and complete four seeded UI runs without falsely interpreting the valid keystone phase as a softlock.",
-      "passes": false,
-      "evidence": "Unchanged tool/play_session_test.dart fails twice on base at seed 1842571558: illegal player_turn → keystone, then STUCK at keystone. Tool legalNext and dispatcher omit this valid phase. Zero completed UI runs verified by the tool."
+      "passes": true,
+      "evidence": "VERIFIED 2026-12-31 in the Flutter 3.44.9 test engine. tool/play_session_test.dart completes four seeded UI runs with zero violations at seeds 1842571558 (360x800; and 320x568 with 1.3x text), 7 (412x915, 1.3x text) and 20261231 (360x800). Every session takes and declines a keystone through real taps and checks the run's own record. No phone run. See docs/hidden-dice-2026-12-31/README.md."
     },
     {
       "id": "NEXT-COMBAT-ACTING-20260913",

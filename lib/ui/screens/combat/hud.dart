@@ -41,7 +41,7 @@ class _Hud {
   final double chipScale;
   final double trayViewH;
   final bool trayScrolls;
-  final int hiddenDice;
+  final int dicePerRow;
 
   const _Hud({
     required this.st,
@@ -62,6 +62,6 @@ class _Hud {
     required this.chipScale,
     required this.trayViewH,
     required this.trayScrolls,
-    required this.hiddenDice,
+    required this.dicePerRow,
   });
 }
